@@ -22,7 +22,10 @@
       --sky: #38bdf8;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
     html, body {
       margin: 0;
@@ -34,7 +37,10 @@
       overflow-x: hidden;
     }
 
-    body { display: flex; flex-direction: column; }
+    body {
+      display: flex;
+      flex-direction: column;
+    }
 
     /* Utilities */
     .hidden { display: none !important; }
@@ -52,7 +58,7 @@
     .shrink-0 { flex-shrink: 0; }
     .wrap { max-width: 960px; margin: 0 auto; width: 100%; }
 
-    /* Header */
+    /* Sticky Header */
     header {
       background: rgba(15, 23, 42, 0.98);
       border-bottom: 1px solid var(--surface-2);
@@ -61,17 +67,20 @@
       top: 0;
       z-index: 40;
     }
+
+    /* Sticky Top Live Action Bar */
     .top-live-bar {
-      background: rgba(2, 6, 23, 0.97);
+      background: rgba(2, 6, 23, 0.98);
       border-bottom: 1px solid var(--border);
       padding: 8px 12px;
       position: sticky;
-      top: 60px;
+      top: 58px;
       z-index: 39;
     }
+
     .logo {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       border-radius: 12px;
       background: var(--emerald-dark);
       color: #fff;
@@ -82,7 +91,7 @@
       justify-content: center;
       flex-shrink: 0;
     }
-    .title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+    .title { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
     .subtitle { font-size: 11px; color: var(--muted); }
 
     /* Badges & Status Dot */
@@ -125,6 +134,7 @@
       cursor: pointer;
       border: none;
       outline: none;
+      touch-action: manipulation;
       transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
     }
     button:active { transform: scale(0.97); }
@@ -170,7 +180,7 @@
 
     /* Status Strip & Diagnostic Error Banner */
     .status-strip {
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       border-bottom: 1px solid var(--surface-2);
       padding: 8px 12px;
       font-size: 12px;
@@ -245,7 +255,7 @@
       margin: auto 0;
     }
     .empty h2 { margin: 8px 0 6px; font-size: 17px; }
-    .empty p { margin: 0 auto; max-width: 500px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .empty p { margin: 0 auto; max-width: 520px; font-size: 13px; color: var(--muted); line-height: 1.5; }
 
     /* Turn Cards */
     .card {
@@ -347,18 +357,18 @@
     }
     .primary {
       width: 100%;
-      padding: 14px 16px;
-      border-radius: 16px;
-      font-size: 15px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 14px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       color: #fff;
-      min-height: 50px;
+      min-height: 44px;
     }
-    .input-row { display: flex; gap: 8px; margin-top: 10px; }
+    .input-row { display: flex; gap: 8px; }
     textarea, input[type="text"], input[type="password"], select {
       background: var(--bg);
       color: var(--text);
@@ -385,7 +395,7 @@
     .backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(0, 0, 0, 0.78);
       z-index: 80;
       display: flex;
       align-items: center;
@@ -481,14 +491,14 @@
     </div>
   </header>
 
-  <!-- Sticky Top Live Action Bar (always 1 tap away) -->
+  <!-- Sticky Top Live Action Bar -->
   <div class="top-live-bar">
     <div class="wrap flex items-center gap-2">
-      <button id="liveBtn" type="button" class="primary btn-emerald flex-1" style="min-height:44px;padding:10px 14px;font-size:14px;">
+      <button id="liveBtn" type="button" class="primary btn-emerald flex-1">
         <span class="dot" style="background:#fff;"></span>
         <span id="liveLabel">Start Live Conversation</span>
       </button>
-      <button id="recordBtn" type="button" class="primary btn-amber flex-1 hidden" style="min-height:44px;padding:10px 14px;font-size:14px;">
+      <button id="recordBtn" type="button" class="primary btn-amber flex-1 hidden">
         <span id="recordLabel">Tap to Record Turn</span>
       </button>
     </div>
@@ -533,14 +543,14 @@
         <h2>Ready for Szeklerland Conversations</h2>
         <p>
           Tap <strong>⚙</strong> to enter your Gemini API key and click <strong>Test API Key</strong>.
-          Then tap <strong>Start Live Conversation</strong> (rolling 6-second chunks with speaker separation),
+          Then tap <strong>Start Live Conversation</strong> (queued 9-second chunks with 250ms overlap),
           switch to <strong>Turn</strong> mode, paste text below, or tap <strong>Demo Turn</strong> to test inline <strong>Clarify</strong>.
         </p>
       </div>
     </section>
 
     <section class="dock">
-      <div class="input-row" style="margin-top:0;">
+      <div class="input-row">
         <textarea id="manualInput" placeholder="Paste or type Hungarian / English (e.g., 'A miénk is a Kori, hát az még rövidebb...')"></textarea>
         <button id="sendBtn" type="button" class="btn btn-emerald" style="padding:0 16px;">Translate</button>
       </div>
@@ -553,10 +563,10 @@
 
   <!-- Glossary Modal -->
   <div id="glossaryModal" class="backdrop hidden">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="glossaryTitle">
       <div class="modal-head">
-        <h2>Szeklerland Glossary</h2>
-        <button id="closeGlossaryBtn" type="button" class="close-x">×</button>
+        <h2 id="glossaryTitle">Szeklerland Glossary</h2>
+        <button id="closeGlossaryBtn" type="button" class="close-x" aria-label="Close Glossary">×</button>
       </div>
       <label class="sub flex items-center justify-between gap-2" style="cursor:pointer;">
         <div>
@@ -576,10 +586,10 @@
 
   <!-- Settings Modal -->
   <div id="settingsModal" class="backdrop hidden">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="modal-head">
-        <h2>Gemini API Settings</h2>
-        <button id="closeSettingsBtn" type="button" class="close-x">×</button>
+        <h2 id="settingsTitle">Gemini API Settings</h2>
+        <button id="closeSettingsBtn" type="button" class="close-x" aria-label="Close Settings">×</button>
       </div>
       <div class="flex-col gap-3" style="font-size:13px;">
         <div>
@@ -665,37 +675,68 @@
         history: []
       };
 
+      // Audio & queue state
       let liveStream = null;
-      let liveRecorder = null;
+      let activeRecorders = new Set();
       let liveTimer = null;
+      let turnStream = null;
       let turnRecorder = null;
       let turnChunks = [];
       let audioCtx = null;
       let analyser = null;
       let vadRaf = null;
+      let toastTimer = null;
       const audioQueue = [];
       let drainingQueue = false;
 
+      // Null-safe DOM helper
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function toast(msg) {
+        const el = $("toast");
+        if (!el) return;
+        el.textContent = String(msg || "");
+        el.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add("hidden");
+        }, 2400);
+      }
+
       function setStatus(kind, text, overlap) {
-        $("statusDot").className = "dot" + (kind === "rec" ? " rec" : kind === "proc" ? " proc" : kind === "err" ? " err" : "");
-        $("statusText").textContent = text;
-        $("overlapBadge").classList.toggle("hidden", !overlap);
+        const dot = $("statusDot");
+        const txt = $("statusText");
+        const badge = $("overlapBadge");
+        if (dot) {
+          dot.className = "dot" + (kind === "rec" ? " rec" : kind === "proc" ? " proc" : kind === "err" ? " err" : "");
+        }
+        if (txt) txt.textContent = text;
+        if (badge) badge.classList.toggle("hidden", !overlap);
       }
 
       function showError(summary, detail) {
-        $("errorSummary").textContent = summary;
-        $("errorDetail").textContent = detail || summary;
-        $("errorBanner").classList.remove("hidden");
+        const banner = $("errorBanner");
+        const sumEl = $("errorSummary");
+        const detEl = $("errorDetail");
+        if (sumEl) sumEl.textContent = summary || "Error";
+        if (detEl) detEl.textContent = detail || summary || "";
+        if (banner) banner.classList.remove("hidden");
       }
 
       function hideError() {
-        $("errorBanner").classList.add("hidden");
+        const banner = $("errorBanner");
+        if (banner) banner.classList.add("hidden");
       }
 
       function copyText(str) {
         try {
           const ta = document.createElement("textarea");
-          ta.value = str;
+          ta.value = String(str || "");
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
           document.body.appendChild(ta);
           ta.select();
           document.execCommand("copy");
@@ -715,7 +756,6 @@
         return m ? { term: m[1].trim(), meaning: m[2].trim() } : null;
       }
 
-      // Safely strip markdown code fences (```json ... ```) from model text
       function stripJsonFences(raw) {
         let s = String(raw || "").trim();
         if (s.startsWith("```")) {
@@ -724,10 +764,32 @@
         return s;
       }
 
-      // Strip codec parameters from MIME type (e.g., "audio/webm;codecs=opus" -> "audio/webm")
       function cleanMimeType(mime) {
         const base = String(mime || "audio/webm").split(";")[0].trim().toLowerCase();
         return base || "audio/webm";
+      }
+
+      function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const res = String(reader.result || "");
+            const idx = res.indexOf(",");
+            resolve(idx >= 0 ? res.slice(idx + 1) : res);
+          };
+          reader.onerror = () => reject(reader.error || new Error("Failed to read audio blob."));
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      function handleMicError(err) {
+        const msg = err && err.message ? err.message : String(err || "Microphone error");
+        const inIframe = window.self !== window.top;
+        const hint = inIframe
+          ? "Inside an iframe/embed, microphone access may be blocked. Open the standalone HTTPS page directly in Chrome."
+          : "Ensure HTTPS is active and Chrome microphone permission is allowed.";
+        setStatus("err", "Microphone error — see details above.");
+        showError("Microphone / Permission Error", `${msg}\nHint: ${hint}`);
       }
 
       // Glossary persistence
@@ -752,9 +814,12 @@
       }
 
       function renderGlossary() {
-        $("regionalToggle").checked = state.useStarter;
-        $("glossaryCount").textContent = String(state.glossary.length + (state.useStarter ? STARTER_PACK.length : 0));
+        const toggle = $("regionalToggle");
+        const count = $("glossaryCount");
         const ul = $("glossaryList");
+        if (toggle) toggle.checked = state.useStarter;
+        if (count) count.textContent = String(state.glossary.length + (state.useStarter ? STARTER_PACK.length : 0));
+        if (!ul) return;
         ul.innerHTML = "";
         state.glossary.forEach((item, idx) => {
           const li = document.createElement("li");
@@ -786,22 +851,35 @@
       }
 
       function updateModelUI() {
-        $("modelBadge").textContent = state.model;
-        $("engineLabel").textContent = `Model: ${state.model}`;
+        const badge = $("modelBadge");
+        const label = $("engineLabel");
+        if (badge) badge.textContent = state.model;
+        if (label) label.textContent = `Model: ${state.model}`;
       }
 
       function setMode(mode) {
-        state.mode = mode;
-        const live = mode === "live";
-        $("modeLiveBtn").className = live ? "active-live" : "";
-        $("modeTurnBtn").className = !live ? "active-turn" : "";
-        $("liveBtn").classList.toggle("hidden", !live);
-        $("recordBtn").classList.toggle("hidden", live);
+        state.mode = mode === "turn" ? "turn" : "live";
+        const live = state.mode === "live";
+        const modeLiveBtn = $("modeLiveBtn");
+        const modeTurnBtn = $("modeTurnBtn");
+        const liveBtn = $("liveBtn");
+        const recordBtn = $("recordBtn");
+        if (modeLiveBtn) modeLiveBtn.className = live ? "active-live" : "";
+        if (modeTurnBtn) modeTurnBtn.className = !live ? "active-turn" : "";
+        if (liveBtn) liveBtn.classList.toggle("hidden", !live);
+        if (recordBtn) recordBtn.classList.toggle("hidden", live);
+        if (!state.liveRunning && !state.recording) {
+          setStatus("ready", live ? "Ready — Live Conversation mode active." : "Ready — Turn-by-Turn mode active.");
+        }
       }
 
       // Render conversation cards with inline Clarify
       function renderEntry(entry, entryIdx) {
-        $("emptyState").classList.add("hidden");
+        const feed = $("feed");
+        const empty = $("emptyState");
+        if (!feed) return;
+        if (empty) empty.classList.add("hidden");
+
         const card = document.createElement("article");
         card.className = "card";
 
@@ -922,19 +1000,20 @@
           }
         });
 
-        $("feed").appendChild(card);
+        feed.appendChild(card);
       }
 
       function rerender() {
         const feed = $("feed");
         const empty = $("emptyState");
+        if (!feed) return;
         feed.innerHTML = "";
-        feed.appendChild(empty);
+        if (empty) feed.appendChild(empty);
         if (!state.history.length) {
-          empty.classList.remove("hidden");
+          if (empty) empty.classList.remove("hidden");
           return;
         }
-        empty.classList.add("hidden");
+        if (empty) empty.classList.add("hidden");
         state.history.forEach((entry, idx) => renderEntry(entry, idx));
       }
 
@@ -991,7 +1070,7 @@
           overlapDetected: true,
           turns: [{
             speaker: "Speaker A",
-            original: "A miénk is a kori, hát az még rövidebb. Az egy kicsit magasabb, ebbe is így ül, abba is így ül, de...",
+            original: "A miénk is a Kori, hát az még rövidebb. Az egy kicsit magasabb, ebbe is így ül, abba is így ül, de...",
             translation: "Ours is the [unclear], well that one is even shorter. That one is a bit taller, it sits like this in this one, sits like this in that one, but...",
             confidence: "Partial",
             note: 'Tap Clarify and enter: "Kori = our Toyota Corolla"'
@@ -1038,6 +1117,11 @@
         hideError();
         const queueInfo = audioQueue.length ? ` (${audioQueue.length} queued)` : "";
         setStatus("proc", `Translating with ${state.model}${queueInfo}...`);
+
+        const parts = audioBase64
+          ? [
+              { inlineData: { mimeType: cleanMimeType(mimeType), data: audioBase64 } },
+              { text: "Transcribe with speaker labels and translate carefully. Mark unclear words as [unclear]." }
             ]
           : [{ text: `Transcribe/clean and translate carefully:\n\n${text}` }];
 
@@ -1074,7 +1158,6 @@
           try {
             parsed = JSON.parse(cleaned);
           } catch (_) {
-            // Safe fallback if model returned plain text instead of JSON
             parsed = {
               overlapDetected: false,
               turns: [{
@@ -1100,7 +1183,11 @@
           });
           rerender();
           const pacingSec = Math.round(state.pacingMs / 1000);
-          setStatus("ready", state.liveRunning ? `Listening (${pacingSec}s queued chunks)...` : `Ready (${state.model}).`, Boolean(parsed.overlapDetected));
+          setStatus(
+            "ready",
+            state.liveRunning ? `Listening (${pacingSec}s queued chunks)...` : `Ready (${state.model}).`,
+            Boolean(parsed.overlapDetected)
+          );
         } catch (err) {
           const msg = err && err.message ? err.message : String(err);
           setStatus("err", "Translation failed — see details above.");
@@ -1141,7 +1228,28 @@
         }
       }
 
+      async function handleAudioBlob(blob) {
+        if (!blob || blob.size < 1500) return;
+        const mimeType = cleanMimeType(blob.type || "audio/webm");
+        const audioBase64 = await blobToBase64(blob);
+        await callGemini({ audioBase64, mimeType });
+      }
+
       // Web Audio API level meter / VAD
+      function stopVad() {
+        if (vadRaf) {
+          cancelAnimationFrame(vadRaf);
+          vadRaf = null;
+        }
+        analyser = null;
+        if (audioCtx) {
+          try { audioCtx.close(); } catch (_) {}
+          audioCtx = null;
+        }
+        const bar = $("vadBar");
+        if (bar) bar.style.width = "0%";
+      }
+
       function startVad(stream) {
         stopVad();
         try {
@@ -1159,7 +1267,8 @@
             let sum = 0;
             for (let i = 0; i < buf.length; i++) sum += buf[i];
             const pct = Math.min(100, Math.round((sum / buf.length) * 1.9));
-            $("vadBar").style.width = `${pct}%`;
+            const bar = $("vadBar");
+            if (bar) bar.style.width = `${pct}%`;
             vadRaf = requestAnimationFrame(tick);
           };
           tick();
@@ -1194,23 +1303,32 @@
         state.liveRunning = false;
         clearTimeout(liveTimer);
         liveTimer = null;
-        if (liveRecorder && liveRecorder.state === "recording") {
-          try { liveRecorder.stop(); } catch (_) {}
-        }
-        liveRecorder = null;
+        activeRecorders.forEach((rec) => {
+          try {
+            if (rec && rec.state === "recording") rec.stop();
+          } catch (_) {}
+        });
+        activeRecorders.clear();
         if (liveStream) {
-          liveStream.getTracks().forEach((t) => t.stop());
+          try { liveStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
           liveStream = null;
         }
         stopVad();
-        $("liveLabel").textContent = "Start Live Conversation";
-        $("liveBtn").className = "primary btn-emerald flex-1";
+        const label = $("liveLabel");
+        const btn = $("liveBtn");
+        if (label) label.textContent = "Start Live Conversation";
+        if (btn) btn.className = "primary btn-emerald flex-1";
         setStatus("ready", "Live stopped.");
       }
 
       async function startLive() {
+        if (state.recording) stopTurnRecording();
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           handleMicError(new Error("navigator.mediaDevices.getUserMedia is not available in this context/iframe."));
+          return;
+        }
+        if (typeof MediaRecorder === "undefined") {
+          handleMicError(new Error("MediaRecorder is not supported in this browser."));
           return;
         }
         try {
@@ -1218,8 +1336,10 @@
           liveStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           state.liveRunning = true;
           startVad(liveStream);
-          $("liveLabel").textContent = "Stop Live Conversation";
-          $("liveBtn").className = "primary btn-rose flex-1";
+          const label = $("liveLabel");
+          const btn = $("liveBtn");
+          if (label) label.textContent = "Stop Live Conversation";
+          if (btn) btn.className = "primary btn-rose flex-1";
           const pacingSec = Math.round(state.pacingMs / 1000);
           setStatus("rec", `Listening (${pacingSec}s queued chunks)...`);
 
@@ -1229,7 +1349,7 @@
             let recorderForCycle;
             try {
               recorderForCycle = new MediaRecorder(liveStream);
-              liveRecorder = recorderForCycle;
+              activeRecorders.add(recorderForCycle);
             } catch (err) {
               stopLive();
               handleMicError(err);
@@ -1239,18 +1359,20 @@
               if (e.data && e.data.size > 0) chunks.push(e.data);
             };
             recorderForCycle.onstop = () => {
+              activeRecorders.delete(recorderForCycle);
               const type = cleanMimeType(recorderForCycle.mimeType || "audio/webm");
               enqueueAudioBlob(new Blob(chunks, { type }));
             };
             recorderForCycle.start();
+
             liveTimer = setTimeout(() => {
               if (!state.liveRunning) return;
               // Start next recorder 250ms before stopping current so fast speech isn't clipped
               cycle();
               setTimeout(() => {
-                if (recorderForCycle && recorderForCycle.state === "recording") {
-                  try { recorderForCycle.stop(); } catch (_) {}
-                }
+                try {
+                  if (recorderForCycle && recorderForCycle.state === "recording") recorderForCycle.stop();
+                } catch (_) {}
               }, 250);
             }, state.pacingMs);
           };
@@ -1259,6 +1381,33 @@
           stopLive();
           handleMicError(err);
         }
+      }
+
+      function stopTurnRecording() {
+        state.recording = false;
+        if (turnRecorder && turnRecorder.state === "recording") {
+          try { turnRecorder.stop(); } catch (_) {}
+        }
+        turnRecorder = null;
+        if (turnStream) {
+          try { turnStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+          turnStream = null;
+        }
+        stopVad();
+        const label = $("recordLabel");
+        const btn = $("recordBtn");
+        if (label) label.textContent = "Tap to Record Turn";
+        if (btn) btn.className = "primary btn-amber flex-1";
+      }
+
+      function openModal(id) {
+        const el = $(id);
+        if (el) el.classList.remove("hidden");
+      }
+
+      function closeModal(id) {
+        const el = $(id);
+        if (el) el.classList.add("hidden");
       }
 
       // Initialize app & global error handlers
@@ -1282,7 +1431,7 @@
             if (Array.isArray(parsed)) state.glossary = parsed;
           }
           const s = localStorage.getItem(STORAGE_KEYS.starter);
-          if (s !== null) state.useStarter = JSON.parse(s);
+          if (s !== null) state.useStarter = Boolean(JSON.parse(s));
           const k = localStorage.getItem(STORAGE_KEYS.apiKey);
           if (k) state.apiKey = k;
           const m = localStorage.getItem(STORAGE_KEYS.model);
@@ -1294,91 +1443,115 @@
         renderGlossary();
         updateModelUI();
         setMode("live");
-        $("directionBtn").textContent = DIRECTION_LABELS[state.direction] || "Auto HU⇄EN";
+        const dirBtn = $("directionBtn");
+        if (dirBtn) dirBtn.textContent = DIRECTION_LABELS[state.direction] || "Auto HU⇄EN";
 
         // Header controls
-        $("directionBtn").addEventListener("click", () => {
+        dirBtn?.addEventListener("click", () => {
           const i = DIRECTIONS.indexOf(state.direction);
           state.direction = DIRECTIONS[(i + 1) % DIRECTIONS.length];
-          $("directionBtn").textContent = DIRECTION_LABELS[state.direction];
+          dirBtn.textContent = DIRECTION_LABELS[state.direction];
           toast(`Direction: ${DIRECTION_LABELS[state.direction]}`);
         });
-        $("modeLiveBtn").addEventListener("click", () => setMode("live"));
-        $("modeTurnBtn").addEventListener("click", () => {
+
+        $("modeLiveBtn")?.addEventListener("click", () => setMode("live"));
+        $("modeTurnBtn")?.addEventListener("click", () => {
           if (state.liveRunning) stopLive();
           setMode("turn");
         });
 
         // Live & Turn recording controls
-        $("liveBtn").addEventListener("click", () => (state.liveRunning ? stopLive() : startLive()));
-        $("recordBtn").addEventListener("click", async () => {
-          if (state.recording && turnRecorder) {
-            turnRecorder.stop();
-            state.recording = false;
-            $("recordLabel").textContent = "Tap to Record Turn";
-            $("recordBtn").className = "primary btn-amber";
-            stopVad();
+        $("liveBtn")?.addEventListener("click", () => {
+          if (state.liveRunning) stopLive();
+          else startLive();
+        });
+
+        $("recordBtn")?.addEventListener("click", async () => {
+          if (state.recording) {
+            stopTurnRecording();
+            setStatus("proc", "Processing turn...");
             return;
           }
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             handleMicError(new Error("Microphone API unavailable in this iframe/browser."));
             return;
           }
+          if (typeof MediaRecorder === "undefined") {
+            handleMicError(new Error("MediaRecorder is not supported in this browser."));
+            return;
+          }
           try {
             hideError();
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            startVad(stream);
-            turnRecorder = new MediaRecorder(stream);
+            turnStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            startVad(turnStream);
+            turnRecorder = new MediaRecorder(turnStream);
             turnChunks = [];
-            turnRecorder.ondataavailable = (e) => {
+            const recRef = turnRecorder;
+            const streamRef = turnStream;
+            recRef.ondataavailable = (e) => {
               if (e.data && e.data.size > 0) turnChunks.push(e.data);
             };
-            turnRecorder.onstop = async () => {
-              stream.getTracks().forEach((t) => t.stop());
-              await handleAudioBlob(new Blob(turnChunks, { type: cleanMimeType(turnRecorder.mimeType) }));
+            recRef.onstop = async () => {
+              try { streamRef.getTracks().forEach((t) => t.stop()); } catch (_) {}
+              const blob = new Blob(turnChunks, { type: cleanMimeType(recRef.mimeType) });
+              await handleAudioBlob(blob);
             };
-            turnRecorder.start();
+            recRef.start();
             state.recording = true;
-            $("recordLabel").textContent = "Stop Recording Turn";
-            $("recordBtn").className = "primary btn-rose";
+            const label = $("recordLabel");
+            const btn = $("recordBtn");
+            if (label) label.textContent = "Stop Recording Turn";
+            if (btn) btn.className = "primary btn-rose flex-1";
             setStatus("rec", "Recording turn...");
           } catch (err) {
+            stopTurnRecording();
             handleMicError(err);
           }
         });
 
         // Manual text translation
-        $("sendBtn").addEventListener("click", async () => {
-          const text = $("manualInput").value.trim();
+        const sendManual = async () => {
+          const input = $("manualInput");
+          if (!input) return;
+          const text = input.value.trim();
           if (!text) return;
-          $("manualInput").value = "";
+          input.value = "";
           await callGemini({ text });
-        });
-        $("manualInput").addEventListener("keydown", (e) => {
+        };
+        $("sendBtn")?.addEventListener("click", sendManual);
+        $("manualInput")?.addEventListener("keydown", (e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
-            $("sendBtn").click();
+            sendManual();
           }
         });
 
         // Status strip controls
-        $("demoBtn").addEventListener("click", insertDemoTurn);
-        $("tableBtn").addEventListener("click", () => {
+        $("demoBtn")?.addEventListener("click", insertDemoTurn);
+        $("tableBtn")?.addEventListener("click", () => {
           state.tableFacing = !state.tableFacing;
-          $("tableBtn").textContent = `Table-Facing: ${state.tableFacing ? "On" : "Off"}`;
-          $("tableBtn").classList.toggle("active", state.tableFacing);
-          document.querySelectorAll(".turn-grid .box:first-child").forEach((el) => el.classList.toggle("flip", state.tableFacing));
+          const btn = $("tableBtn");
+          if (btn) {
+            btn.textContent = `Table-Facing: ${state.tableFacing ? "On" : "Off"}`;
+            btn.classList.toggle("active", state.tableFacing);
+          }
+          document.querySelectorAll(".turn-grid .box:first-child").forEach((el) => {
+            el.classList.toggle("flip", state.tableFacing);
+          });
         });
-        $("ttsBtn").addEventListener("click", () => {
+        $("ttsBtn")?.addEventListener("click", () => {
           state.tts = !state.tts;
-          $("ttsBtn").textContent = `TTS: ${state.tts ? "On" : "Muted"}`;
-          $("ttsBtn").classList.toggle("active", state.tts);
+          const btn = $("ttsBtn");
+          if (btn) {
+            btn.textContent = `TTS: ${state.tts ? "On" : "Muted"}`;
+            btn.classList.toggle("active", state.tts);
+          }
         });
-        $("copyErrorBtn").addEventListener("click", () => copyText($("errorDetail").textContent));
-        $("dismissErrorBtn").addEventListener("click", hideError);
+        $("copyErrorBtn")?.addEventListener("click", () => copyText($("errorDetail")?.textContent || ""));
+        $("dismissErrorBtn")?.addEventListener("click", hideError);
 
         // Export & Clear
-        $("exportBtn").addEventListener("click", () => {
+        $("exportBtn")?.addEventListener("click", () => {
           if (!state.history.length) return toast("Nothing to export.");
           const txt = state.history.slice().reverse().map((e) =>
             `[${e.timestamp}] (${e.direction} • ${e.model || state.model})\n` +
@@ -1387,78 +1560,110 @@
               (t.clarification ? `\n     Clarification: ${t.clarification}` : "")
             ).join("\n")
           ).join("\n\n");
+          const url = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" }));
           const a = document.createElement("a");
-          a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" }));
+          a.href = url;
           a.download = `szekler-translator-${new Date().toISOString().slice(0, 10)}.txt`;
+          document.body.appendChild(a);
           a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
         });
-        $("clearBtn").addEventListener("click", () => {
+
+        $("clearBtn")?.addEventListener("click", () => {
           state.history = [];
           rerender();
           hideError();
           setStatus("ready", "Cleared.");
         });
 
-        // Glossary Modal
-        $("glossaryBtn").addEventListener("click", () => $("glossaryModal").classList.remove("hidden"));
-        $("closeGlossaryBtn").addEventListener("click", () => $("glossaryModal").classList.add("hidden"));
-        $("regionalToggle").addEventListener("change", () => {
-          state.useStarter = $("regionalToggle").checked;
+        // Glossary Modal (backdrop click + close button + Escape)
+        $("glossaryBtn")?.addEventListener("click", () => openModal("glossaryModal"));
+        $("closeGlossaryBtn")?.addEventListener("click", () => closeModal("glossaryModal"));
+        $("glossaryModal")?.addEventListener("click", (e) => {
+          if (e.target === $("glossaryModal")) closeModal("glossaryModal");
+        });
+        $("regionalToggle")?.addEventListener("change", () => {
+          state.useStarter = Boolean($("regionalToggle")?.checked);
           try { localStorage.setItem(STORAGE_KEYS.starter, JSON.stringify(state.useStarter)); } catch (_) {}
           renderGlossary();
         });
-        $("addGlossaryBtn").addEventListener("click", () => {
-          if (saveGlossaryTerm($("gTerm").value, $("gMeaning").value)) {
-            $("gTerm").value = "";
-            $("gMeaning").value = "";
+        $("addGlossaryBtn")?.addEventListener("click", () => {
+          const termEl = $("gTerm");
+          const meaningEl = $("gMeaning");
+          if (!termEl || !meaningEl) return;
+          if (saveGlossaryTerm(termEl.value, meaningEl.value)) {
+            termEl.value = "";
+            meaningEl.value = "";
             toast("Saved to Glossary");
           }
         });
 
-        // Settings Modal
-        $("settingsBtn").addEventListener("click", () => {
-          $("apiKeyInput").value = state.apiKey;
-          $("modelSelect").value = state.model;
-          $("pacingSelect").value = String(state.pacingMs);
-          $("testApiOut").classList.add("hidden");
-          $("settingsModal").classList.remove("hidden");
+        // Settings Modal (backdrop click + close button + Escape)
+        $("settingsBtn")?.addEventListener("click", () => {
+          const keyInput = $("apiKeyInput");
+          const modelSel = $("modelSelect");
+          const pacingSel = $("pacingSelect");
+          const out = $("testApiOut");
+          if (keyInput) keyInput.value = state.apiKey;
+          if (modelSel) modelSel.value = state.model;
+          if (pacingSel) pacingSel.value = String(state.pacingMs);
+          if (out) out.classList.add("hidden");
+          openModal("settingsModal");
         });
-        $("closeSettingsBtn").addEventListener("click", () => $("settingsModal").classList.add("hidden"));
-        $("saveSettingsBtn").addEventListener("click", () => {
-          state.apiKey = $("apiKeyInput").value.trim();
-          state.model = $("modelSelect").value;
-          state.pacingMs = Number($("pacingSelect").value) || 9000;
+        $("closeSettingsBtn")?.addEventListener("click", () => closeModal("settingsModal"));
+        $("settingsModal")?.addEventListener("click", (e) => {
+          if (e.target === $("settingsModal")) closeModal("settingsModal");
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            closeModal("glossaryModal");
+            closeModal("settingsModal");
+          }
+        });
+
+        $("saveSettingsBtn")?.addEventListener("click", () => {
+          const keyInput = $("apiKeyInput");
+          const modelSel = $("modelSelect");
+          const pacingSel = $("pacingSelect");
+          state.apiKey = keyInput ? keyInput.value.trim() : state.apiKey;
+          state.model = modelSel ? modelSel.value : state.model;
+          state.pacingMs = pacingSel ? (Number(pacingSel.value) || 9000) : state.pacingMs;
           try {
             localStorage.setItem(STORAGE_KEYS.apiKey, state.apiKey);
             localStorage.setItem(STORAGE_KEYS.model, state.model);
             localStorage.setItem(STORAGE_KEYS.pacing, String(state.pacingMs));
           } catch (_) {}
           updateModelUI();
-          $("settingsModal").classList.add("hidden");
+          closeModal("settingsModal");
           hideError();
           setStatus("ready", `Saved — ${state.model}, ${Math.round(state.pacingMs / 1000)}s pacing.`);
           toast("Settings saved");
         });
-        $("testApiBtn").addEventListener("click", async () => {
+
+        $("testApiBtn")?.addEventListener("click", async () => {
           const out = $("testApiOut");
-          out.classList.remove("hidden");
-          const key = $("apiKeyInput").value.trim();
-          const model = $("modelSelect").value;
-          if (!key) {
-            out.textContent = "ERROR: Please enter a Gemini API key first.";
-            return;
+          const key = ($("apiKeyInput")?.value || "").trim();
+          const model = $("modelSelect")?.value || state.model;
+          if (out) {
+            out.classList.remove("hidden");
+            out.textContent = key ? `Testing ${model}...` : "ERROR: Please enter a Gemini API key first.";
           }
-          out.textContent = `Testing ${model}...`;
+          if (!key) return;
           try {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ contents: [{ parts: [{ text: "Reply OK" }] }] })
-            });
+            const res = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ contents: [{ parts: [{ text: "Reply OK" }] }] })
+              }
+            );
             const body = await res.text();
-            out.textContent = `HTTP ${res.status}\n${body.slice(0, 450)}`;
+            if (out) out.textContent = `HTTP ${res.status}\n${body.slice(0, 450)}`;
           } catch (err) {
-            out.textContent = `NETWORK ERROR: ${err.message}`;
+            if (out) out.textContent = `NETWORK ERROR: ${err && err.message ? err.message : String(err)}`;
           }
         });
       }
