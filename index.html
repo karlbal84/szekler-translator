@@ -20,6 +20,7 @@
       --rose: #f43f5e;
       --rose-dark: #e11d48;
       --sky: #38bdf8;
+      --sky-dark: #0284c7;
     }
 
     * {
@@ -320,11 +321,30 @@
       font-size: 11px;
       font-weight: 700;
       padding: 4px 8px;
+      min-height: 28px;
     }
     .clarify-btn.alert {
       background: rgba(244, 63, 94, 0.22);
       color: #fda4af;
       border-color: rgba(244, 63, 94, 0.6);
+    }
+    .speak-btn {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .speak-btn.speaking {
+      background: var(--rose-dark);
+      color: #fff;
+      border-color: #fb7185;
     }
     .copy-mini {
       background: var(--surface-2);
@@ -333,6 +353,7 @@
       font-size: 11px;
       font-weight: 700;
       padding: 4px 8px;
+      min-height: 28px;
     }
     .turn-text { margin: 0; font-size: 15px; line-height: 1.45; word-wrap: break-word; }
     .note { margin: 6px 0 0; font-size: 12px; color: #fcd34d; }
@@ -463,7 +484,7 @@
     }
   </style>
 </head>
-<body style="background:#020617;color:#f8fafc;">
+<body>
   <!-- Header -->
   <header>
     <div class="wrap flex flex-wrap items-center justify-between gap-2">
@@ -516,7 +537,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <button id="demoBtn" type="button" class="chip">Demo Turn</button>
           <button id="tableBtn" type="button" class="chip">Table-Facing: Off</button>
-          <button id="ttsBtn" type="button" class="chip">TTS: Muted</button>
+          <button id="autoReadBtn" type="button" class="chip">Auto-Read: Off</button>
           <div class="vad-track" title="Live microphone level"><div id="vadBar" class="vad-bar"></div></div>
         </div>
       </div>
@@ -544,7 +565,8 @@
         <p>
           Tap <strong>⚙</strong> to enter your Gemini API key and click <strong>Test API Key</strong>.
           Then tap <strong>Start Live Conversation</strong> (queued 9-second chunks with 250ms overlap),
-          switch to <strong>Turn</strong> mode, paste text below, or tap <strong>Demo Turn</strong> to test inline <strong>Clarify</strong>.
+          switch to <strong>Turn</strong> mode, paste text below, or tap <strong>Demo Turn</strong>.
+          Tap <strong>🔊 Read out</strong> on any translated card to hear it spoken aloud.
         </p>
       </div>
     </section>
@@ -649,7 +671,8 @@
         starter: "szekler_starter_v2",
         apiKey: "szekler_apikey_v2",
         model: "szekler_model_v2",
-        pacing: "szekler_pacing_v2"
+        pacing: "szekler_pacing_v2",
+        autoRead: "szekler_autoread_v2"
       };
 
       const DIRECTIONS = ["AUTO", "HU-EN", "EN-HU"];
@@ -666,7 +689,7 @@
         pacingMs: 9000,
         apiKey: "",
         tableFacing: false,
-        tts: false,
+        autoRead: false,
         liveRunning: false,
         recording: false,
         busy: false,
@@ -689,7 +712,10 @@
       const audioQueue = [];
       let drainingQueue = false;
 
-      // Null-safe DOM helper
+      // Active Text-to-Speech tracking so speech never overlaps or gets stuck
+      let activeSpeakKey = null;
+      let activeSpeakBtn = null;
+
       function $(id) {
         return document.getElementById(id);
       }
@@ -792,6 +818,104 @@
         showError("Microphone / Permission Error", `${msg}\nHint: ${hint}`);
       }
 
+      // Text-to-Speech helpers
+      function resetSpeakButton(btn) {
+        if (!btn) return;
+        btn.textContent = "🔊 Read out";
+        btn.classList.remove("speaking");
+        btn.setAttribute("aria-pressed", "false");
+      }
+
+      function stopSpeech() {
+        try {
+          if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_) {}
+        if (activeSpeakBtn) {
+          resetSpeakButton(activeSpeakBtn);
+        }
+        activeSpeakBtn = null;
+        activeSpeakKey = null;
+      }
+
+      function detectOutputLang(entryDirection, text) {
+        if (entryDirection === "EN-HU") return "hu-HU";
+        if (entryDirection === "HU-EN") return "en-US";
+        // Auto HU⇄EN heuristic based on Hungarian diacritics and common words
+        if (/[áéíóöőúüű]/i.test(text || "") || /\b(és|hogy|nem|van|vagy|igen|köszönöm|szia|mi|ez|az)\b/i.test(text || "")) {
+          return "hu-HU";
+        }
+        return "en-US";
+      }
+
+      function pickVoiceForLang(targetLang) {
+        if (!("speechSynthesis" in window)) return null;
+        let voices = [];
+        try {
+          voices = window.speechSynthesis.getVoices() || [];
+        } catch (_) {
+          return null;
+        }
+        if (!voices.length) return null;
+        const prefix = targetLang.split("-")[0].toLowerCase();
+        // Exact match first, then language prefix match, then gracefully fall back to null (browser default)
+        return (
+          voices.find((v) => String(v.lang || "").toLowerCase() === targetLang.toLowerCase()) ||
+          voices.find((v) => String(v.lang || "").toLowerCase().startsWith(prefix)) ||
+          null
+        );
+      }
+
+      function speakTurnText(key, text, entryDirection, btn) {
+        if (!("speechSynthesis" in window)) {
+          toast("Read aloud is not supported in this browser.");
+          return;
+        }
+        const cleaned = String(text || "").replace(/\[unclear\]/gi, "unclear").trim();
+        if (!cleaned) {
+          toast("Nothing to read out.");
+          return;
+        }
+
+        // Toggle off if the same button is tapped while speaking
+        if (activeSpeakKey === key) {
+          stopSpeech();
+          return;
+        }
+
+        // Cancel any previous utterance so speech never overlaps
+        stopSpeech();
+
+        try {
+          const lang = detectOutputLang(entryDirection, cleaned);
+          const u = new SpeechSynthesisUtterance(cleaned);
+          u.lang = lang;
+          const voice = pickVoiceForLang(lang);
+          if (voice) u.voice = voice;
+
+          activeSpeakKey = key;
+          activeSpeakBtn = btn || null;
+          if (btn) {
+            btn.textContent = "■ Stop";
+            btn.classList.add("speaking");
+            btn.setAttribute("aria-pressed", "true");
+          }
+
+          u.onend = () => {
+            if (activeSpeakKey === key) stopSpeech();
+          };
+          u.onerror = () => {
+            if (activeSpeakKey === key) stopSpeech();
+          };
+
+          window.speechSynthesis.speak(u);
+        } catch (err) {
+          stopSpeech();
+          toast("Could not start speech output.");
+        }
+      }
+
       // Glossary persistence
       function allGlossary() {
         return state.useStarter ? state.glossary.concat(STARTER_PACK) : state.glossary.slice();
@@ -857,6 +981,13 @@
         if (label) label.textContent = `Model: ${state.model}`;
       }
 
+      function updateAutoReadUI() {
+        const btn = $("autoReadBtn");
+        if (!btn) return;
+        btn.textContent = `Auto-Read: ${state.autoRead ? "On" : "Off"}`;
+        btn.classList.toggle("active", state.autoRead);
+      }
+
       function setMode(mode) {
         state.mode = mode === "turn" ? "turn" : "live";
         const live = state.mode === "live";
@@ -873,7 +1004,7 @@
         }
       }
 
-      // Render conversation cards with inline Clarify
+      // Render conversation cards with Speak + inline Clarify
       function renderEntry(entry, entryIdx) {
         const feed = $("feed");
         const empty = $("emptyState");
@@ -898,6 +1029,7 @@
         card.appendChild(meta);
 
         entry.turns.forEach((turn, turnIdx) => {
+          const speakKey = `${entryIdx}:${turnIdx}`;
           const grid = document.createElement("div");
           grid.className = "turn-grid";
           if (turnIdx > 0) grid.style.marginTop = "8px";
@@ -924,7 +1056,8 @@
                 <span class="conf conf-${conf}">${conf}</span>
                 ${turn.clarification ? `<span class="clarified-pill">Clarified</span>` : ""}
               </div>
-              <div class="flex items-center gap-1">
+              <div class="flex flex-wrap items-center gap-1">
+                <button type="button" class="speak-btn" aria-pressed="false">🔊 Read out</button>
                 <button type="button" class="clarify-btn ${needsAlert ? "alert" : ""}">Clarify</button>
                 <button type="button" class="copy-mini">Copy</button>
               </div>
@@ -937,6 +1070,17 @@
           if (turn.note) trans.querySelector(".note").textContent = turn.note;
           if (turn.clarification) trans.querySelector(".clar-note").textContent = `Clarification: ${turn.clarification}`;
           trans.querySelector(".copy-mini").addEventListener("click", () => copyText(turn.translation || ""));
+
+          const speakBtn = trans.querySelector(".speak-btn");
+          if (activeSpeakKey === speakKey) {
+            speakBtn.textContent = "■ Stop";
+            speakBtn.classList.add("speaking");
+            speakBtn.setAttribute("aria-pressed", "true");
+            activeSpeakBtn = speakBtn;
+          }
+          speakBtn.addEventListener("click", () => {
+            speakTurnText(speakKey, turn.translation || "", entry.direction, speakBtn);
+          });
 
           // Inline Clarify panel
           const panel = document.createElement("div");
@@ -988,16 +1132,6 @@
           grid.appendChild(orig);
           grid.appendChild(trans);
           card.appendChild(grid);
-
-          if (state.tts && "speechSynthesis" in window && turn.translation && turn.translation !== "[unclear]") {
-            try {
-              window.speechSynthesis.cancel();
-              const u = new SpeechSynthesisUtterance(turn.translation);
-              const isHungarianOut = entry.direction === "EN-HU" || (entry.direction === "AUTO" && /[áéíóöőúüű]/i.test(turn.translation));
-              u.lang = isHungarianOut ? "hu-HU" : "en-US";
-              window.speechSynthesis.speak(u);
-            } catch (_) {}
-          }
         });
 
         feed.appendChild(card);
@@ -1047,7 +1181,6 @@
           }
         }
 
-        // Immediate local fallback update
         let localText = turn.translation || turn.original || "";
         if (term && meaning) {
           localText = localText.replace(new RegExp(`\\b${escapeRegExp(term)}\\b`, "gi"), `${term} (${meaning})`);
@@ -1063,7 +1196,7 @@
       }
 
       function insertDemoTurn() {
-        state.history.unshift({
+        const entry = {
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
           direction: "HU-EN",
           model: "Demo Turn",
@@ -1075,9 +1208,13 @@
             confidence: "Partial",
             note: 'Tap Clarify and enter: "Kori = our Toyota Corolla"'
           }]
-        });
+        };
+        state.history.unshift(entry);
         rerender();
-        toast("Demo turn added — tap Clarify!");
+        toast("Demo turn added — tap Read out or Clarify!");
+        if (state.autoRead) {
+          speakTurnText("0:0", entry.turns[0].translation, entry.direction, document.querySelector(".card .speak-btn"));
+        }
       }
 
       // Gemini REST API helpers
@@ -1174,14 +1311,21 @@
             ? parsed.turns
             : [{ speaker: "Speaker A", original: "[unclear]", translation: "[unclear]", confidence: "Unclear" }];
 
-          state.history.unshift({
+          const newEntry = {
             timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             direction: state.direction,
             model: state.model,
             overlapDetected: Boolean(parsed.overlapDetected),
             turns
-          });
+          };
+          state.history.unshift(newEntry);
           rerender();
+
+          if (state.autoRead && turns[0] && turns[0].translation && turns[0].translation !== "[unclear]") {
+            const firstSpeakBtn = document.querySelector(".card .speak-btn");
+            speakTurnText("0:0", turns[0].translation, newEntry.direction, firstSpeakBtn);
+          }
+
           const pacingSec = Math.round(state.pacingMs / 1000);
           setStatus(
             "ready",
@@ -1438,13 +1582,23 @@
           if (m && MODEL_OPTIONS.includes(m)) state.model = m;
           const p = Number(localStorage.getItem(STORAGE_KEYS.pacing));
           if ([10000, 9000, 6000].includes(p)) state.pacingMs = p;
+          const ar = localStorage.getItem(STORAGE_KEYS.autoRead);
+          if (ar !== null) state.autoRead = Boolean(JSON.parse(ar));
         } catch (_) {}
 
         renderGlossary();
         updateModelUI();
+        updateAutoReadUI();
         setMode("live");
         const dirBtn = $("directionBtn");
         if (dirBtn) dirBtn.textContent = DIRECTION_LABELS[state.direction] || "Auto HU⇄EN";
+
+        // Warm up browser voices list on mobile browsers
+        try {
+          if ("speechSynthesis" in window && typeof window.speechSynthesis.getVoices === "function") {
+            window.speechSynthesis.getVoices();
+          }
+        } catch (_) {}
 
         // Header controls
         dirBtn?.addEventListener("click", () => {
@@ -1539,13 +1693,12 @@
             el.classList.toggle("flip", state.tableFacing);
           });
         });
-        $("ttsBtn")?.addEventListener("click", () => {
-          state.tts = !state.tts;
-          const btn = $("ttsBtn");
-          if (btn) {
-            btn.textContent = `TTS: ${state.tts ? "On" : "Muted"}`;
-            btn.classList.toggle("active", state.tts);
-          }
+        $("autoReadBtn")?.addEventListener("click", () => {
+          state.autoRead = !state.autoRead;
+          try { localStorage.setItem(STORAGE_KEYS.autoRead, JSON.stringify(state.autoRead)); } catch (_) {}
+          updateAutoReadUI();
+          if (!state.autoRead) stopSpeech();
+          toast(`Auto-Read ${state.autoRead ? "enabled" : "off (tap Read out on any card)"}`);
         });
         $("copyErrorBtn")?.addEventListener("click", () => copyText($("errorDetail")?.textContent || ""));
         $("dismissErrorBtn")?.addEventListener("click", hideError);
@@ -1571,13 +1724,14 @@
         });
 
         $("clearBtn")?.addEventListener("click", () => {
+          stopSpeech();
           state.history = [];
           rerender();
           hideError();
           setStatus("ready", "Cleared.");
         });
 
-        // Glossary Modal (backdrop click + close button + Escape)
+        // Glossary Modal
         $("glossaryBtn")?.addEventListener("click", () => openModal("glossaryModal"));
         $("closeGlossaryBtn")?.addEventListener("click", () => closeModal("glossaryModal"));
         $("glossaryModal")?.addEventListener("click", (e) => {
@@ -1599,7 +1753,7 @@
           }
         });
 
-        // Settings Modal (backdrop click + close button + Escape)
+        // Settings Modal
         $("settingsBtn")?.addEventListener("click", () => {
           const keyInput = $("apiKeyInput");
           const modelSel = $("modelSelect");
