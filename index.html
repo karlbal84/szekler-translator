@@ -1,0 +1,1439 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Szeklerland Live Translator</title>
+  <style>
+    /* High-contrast dark theme & mobile-first tokens (zero external dependencies) */
+    :root {
+      --bg: #020617;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --amber: #f59e0b;
+      --amber-dark: #d97706;
+      --rose: #f43f5e;
+      --rose-dark: #e11d48;
+      --sky: #38bdf8;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body { display: flex; flex-direction: column; }
+
+    /* Utilities */
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-col { display: flex; flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-end { justify-content: flex-end; }
+    .gap-1 { gap: 6px; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .w-full { width: 100%; }
+    .flex-1 { flex: 1; }
+    .shrink-0 { flex-shrink: 0; }
+    .wrap { max-width: 960px; margin: 0 auto; width: 100%; }
+
+    /* Header */
+    header {
+      background: rgba(15, 23, 42, 0.98);
+      border-bottom: 1px solid var(--surface-2);
+      padding: 10px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--emerald-dark);
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+    .subtitle { font-size: 11px; color: var(--muted); }
+
+    /* Badges & Status Dot */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-cloud {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+    .badge-overlap {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot.rec { background: var(--rose); }
+    .dot.proc { background: var(--amber); }
+    .dot.err { background: var(--rose); }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 36px;
+    }
+    .btn-emerald { background: var(--emerald-dark); border-color: var(--emerald); color: #fff; }
+    .btn-amber { background: var(--amber-dark); border-color: var(--amber); color: #fff; }
+    .btn-rose { background: var(--rose-dark); border-color: #fb7185; color: #fff; }
+    .btn-icon { padding: 7px; min-width: 36px; font-size: 14px; }
+
+    .seg {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2px;
+    }
+    .seg button {
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 9px;
+      min-height: 30px;
+    }
+    .seg button.active-live { background: var(--emerald-dark); color: #fff; }
+    .seg button.active-turn { background: var(--amber-dark); color: #fff; }
+
+    /* Status Strip & Diagnostic Error Banner */
+    .status-strip {
+      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid var(--surface-2);
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+    .chip {
+      background: var(--surface-2);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11px;
+      font-weight: 600;
+      min-height: 28px;
+    }
+    .chip.active { background: var(--emerald-dark); border-color: var(--emerald); color: #fff; }
+    .vad-track {
+      width: 78px;
+      height: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .vad-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--amber));
+      transition: width 0.08s linear;
+    }
+
+    #errorBanner {
+      background: rgba(136, 19, 55, 0.96);
+      border: 1px solid rgba(244, 63, 94, 0.75);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      color: #ffe4e6;
+      font-size: 12px;
+    }
+    #errorBanner pre {
+      margin: 6px 0 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      max-height: 140px;
+      overflow-y: auto;
+      background: rgba(2, 6, 23, 0.45);
+      padding: 8px;
+      border-radius: 8px;
+    }
+
+    /* Main Workspace */
+    main {
+      flex: 1;
+      padding: 12px 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    #feed { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 180px; }
+
+    .empty {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px dashed var(--border);
+      border-radius: 20px;
+      padding: 26px 16px;
+      text-align: center;
+      margin: auto 0;
+    }
+    .empty h2 { margin: 8px 0 6px; font-size: 17px; }
+    .empty p { margin: 0 auto; max-width: 500px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* Turn Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: 18px;
+      padding: 12px;
+    }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .turn-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 720px) { .turn-grid { grid-template-columns: 1fr 1fr; } }
+
+    .box {
+      background: var(--bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 14px;
+      padding: 11px 12px;
+    }
+    .box.flip { transform: rotate(180deg); }
+    .box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .speaker { font-size: 12px; font-weight: 800; color: var(--sky); }
+    .conf {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .conf-High { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+    .conf-Partial { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
+    .conf-Unclear { background: rgba(244, 63, 94, 0.2); color: #fda4af; border-color: rgba(244, 63, 94, 0.5); }
+    .clarified-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .clarify-btn {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+    }
+    .clarify-btn.alert {
+      background: rgba(244, 63, 94, 0.22);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.6);
+    }
+    .copy-mini {
+      background: var(--surface-2);
+      color: #cbd5e1;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+    }
+    .turn-text { margin: 0; font-size: 15px; line-height: 1.45; word-wrap: break-word; }
+    .note { margin: 6px 0 0; font-size: 12px; color: #fcd34d; }
+    .clar-note { margin: 6px 0 0; font-size: 12px; color: #7dd3fc; }
+    .clar-panel {
+      margin-top: 8px;
+      background: #0b1324;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    /* Dock */
+    .dock {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: 20px;
+      padding: 12px;
+    }
+    .primary {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #fff;
+      min-height: 50px;
+    }
+    .input-row { display: flex; gap: 8px; margin-top: 10px; }
+    textarea, input[type="text"], input[type="password"], select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+    textarea:focus, input:focus, select:focus { border-color: var(--emerald); }
+    textarea { flex: 1; resize: none; min-height: 54px; }
+    .dock-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Modals */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .modal-head h2 { margin: 0; font-size: 17px; }
+    .close-x { background: transparent; color: var(--muted); font-size: 24px; line-height: 1; padding: 2px 6px; }
+    .sub {
+      background: var(--bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 14px;
+      padding: 11px;
+      margin-bottom: 10px;
+    }
+    .g-list {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .g-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: 999px;
+      z-index: 90;
+      white-space: nowrap;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body style="background:#020617;color:#f8fafc;">
+  <!-- Header -->
+  <header>
+    <div class="wrap flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <div class="logo">SZ</div>
+        <div>
+          <div class="flex flex-wrap items-center gap-1">
+            <h1 class="title">Szeklerland Live Translator</h1>
+            <span id="modelBadge" class="badge badge-cloud">gemini-3.5-flash-lite</span>
+          </div>
+          <div class="subtitle">Overlapping speech • Anti-hallucination [unclear] mode</div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1">
+        <button id="directionBtn" type="button" class="btn">HU → EN</button>
+        <div class="seg" role="group" aria-label="Recording mode">
+          <button id="modeTurnBtn" type="button">Turn</button>
+          <button id="modeLiveBtn" type="button" class="active-live">Live</button>
+        </div>
+        <button id="glossaryBtn" type="button" class="btn" style="color:#fcd34d;">Glossary (<span id="glossaryCount">5</span>)</button>
+        <button id="settingsBtn" type="button" class="btn btn-icon" title="Settings &amp; API Key">⚙</button>
+        <button id="exportBtn" type="button" class="btn btn-icon" title="Export .txt">↓</button>
+        <button id="clearBtn" type="button" class="btn btn-icon" title="Clear log">🗑</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Status & Diagnostics Strip -->
+  <div class="status-strip">
+    <div class="wrap">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="statusDot" class="dot"></span>
+          <span id="statusText" style="font-weight:600;">Ready — Live Conversation mode active.</span>
+          <span id="overlapBadge" class="badge badge-overlap hidden">OVERLAP</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="demoBtn" type="button" class="chip">Demo Turn</button>
+          <button id="tableBtn" type="button" class="chip">Table-Facing: Off</button>
+          <button id="ttsBtn" type="button" class="chip">TTS: Muted</button>
+          <div class="vad-track" title="Live microphone level"><div id="vadBar" class="vad-bar"></div></div>
+        </div>
+      </div>
+
+      <!-- Visible Diagnostic Error Banner -->
+      <div id="errorBanner" class="hidden" role="alert">
+        <div class="flex items-center justify-between gap-2">
+          <strong id="errorSummary">Error</strong>
+          <div class="flex items-center gap-1">
+            <button id="copyErrorBtn" type="button" class="copy-mini">Copy</button>
+            <button id="dismissErrorBtn" type="button" class="close-x" style="font-size:18px;color:#ffe4e6;" title="Dismiss">×</button>
+          </div>
+        </div>
+        <pre id="errorDetail"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main>
+    <section id="feed">
+      <div id="emptyState" class="empty">
+        <div style="font-size:32px;">🎙️</div>
+        <h2>Ready for Szeklerland Conversations</h2>
+        <p>
+          Tap <strong>⚙</strong> to enter your Gemini API key and click <strong>Test API Key</strong>.
+          Then tap <strong>Start Live Conversation</strong> (rolling 6-second chunks with speaker separation),
+          switch to <strong>Turn</strong> mode, paste text below, or tap <strong>Demo Turn</strong> to test inline <strong>Clarify</strong>.
+        </p>
+      </div>
+    </section>
+
+    <section class="dock">
+      <button id="liveBtn" type="button" class="primary btn-emerald">
+        <span class="dot" style="background:#fff;"></span>
+        <span id="liveLabel">Start Live Conversation</span>
+      </button>
+      <button id="recordBtn" type="button" class="primary btn-amber hidden">
+        <span id="recordLabel">Tap to Record Turn</span>
+      </button>
+      <div class="input-row">
+        <textarea id="manualInput" placeholder="Paste or type Hungarian / English (e.g., 'A miénk is a Kori, hát az még rövidebb...')"></textarea>
+        <button id="sendBtn" type="button" class="btn btn-emerald" style="padding:0 16px;">Translate</button>
+      </div>
+      <div class="dock-foot">
+        <span>Strict honesty rule: unclear/unverified words are marked <strong style="color:#fda4af;">[unclear]</strong>.</span>
+        <span id="engineLabel">Model: gemini-3.5-flash-lite</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Glossary Modal -->
+  <div id="glossaryModal" class="backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Szeklerland Glossary</h2>
+        <button id="closeGlossaryBtn" type="button" class="close-x">×</button>
+      </div>
+      <label class="sub flex items-center justify-between gap-2" style="cursor:pointer;">
+        <div>
+          <strong style="font-size:13px;">Regional Starter Pack</strong>
+          <div style="font-size:11px;color:var(--muted);">pityóka (potato), kukuric (corn), vót (was), lész (will be)</div>
+        </div>
+        <input id="regionalToggle" type="checkbox" checked style="width:18px;height:18px;accent-color:var(--emerald);" />
+      </label>
+      <div class="flex gap-2">
+        <input id="gTerm" type="text" placeholder="Term (e.g. Kori)" style="width:36%;" />
+        <input id="gMeaning" type="text" placeholder="Meaning (e.g. Toyota Corolla)" class="flex-1" />
+        <button id="addGlossaryBtn" type="button" class="btn btn-amber">Add</button>
+      </div>
+      <ul id="glossaryList" class="g-list"></ul>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Gemini API Settings</h2>
+        <button id="closeSettingsBtn" type="button" class="close-x">×</button>
+      </div>
+      <div class="flex-col gap-3" style="font-size:13px;">
+        <div>
+          <label for="apiKeyInput" style="display:block;font-weight:700;margin-bottom:5px;">Gemini API Key</label>
+          <input id="apiKeyInput" type="password" placeholder="AIza..." class="w-full" />
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">Stored locally in your browser via <code>localStorage</code>.</div>
+        </div>
+        <div>
+          <label for="modelSelect" style="display:block;font-weight:700;margin-bottom:5px;">Model</label>
+          <select id="modelSelect" class="w-full">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Default)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+            <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <button id="testApiBtn" type="button" class="btn flex-1" style="color:#fcd34d;">Test API Key</button>
+          <button id="saveSettingsBtn" type="button" class="btn btn-emerald flex-1">Save</button>
+        </div>
+        <pre id="testApiOut" class="hidden sub" style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:150px;overflow-y:auto;"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Persistent starter pack for Szeklerland regional Hungarian
+      const STARTER_PACK = [
+        { term: "pityóka", meaning: "potato (Szekler / Transylvanian)" },
+        { term: "kukuric", meaning: "corn / maize (regional)" },
+        { term: "vót", meaning: "was (colloquial for 'volt')" },
+        { term: "lész", meaning: "will be (archaic/regional for 'lesz')" }
+      ];
+
+      const MODEL_OPTIONS = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-3-flash-preview"
+      ];
+
+      const STORAGE_KEYS = {
+        glossary: "szekler_glossary_v2",
+        starter: "szekler_starter_v2",
+        apiKey: "szekler_apikey_v2",
+        model: "szekler_model_v2"
+      };
+
+      const state = {
+        mode: "live",
+        direction: "HU-EN",
+        model: "gemini-3.5-flash-lite",
+        apiKey: "",
+        tableFacing: false,
+        tts: false,
+        liveRunning: false,
+        recording: false,
+        busy: false,
+        useStarter: true,
+        glossary: [{ term: "Kori", meaning: "our Toyota Corolla" }],
+        history: []
+      };
+
+      let liveStream = null;
+      let liveRecorder = null;
+      let liveTimer = null;
+      let turnRecorder = null;
+      let turnChunks = [];
+      let audioCtx = null;
+      let analyser = null;
+      let vadRaf = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      // UI helpers
+      function toast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.add("hidden"), 2500);
+      }
+
+      function setStatus(kind, text, overlap) {
+        $("statusDot").className = "dot" + (kind === "rec" ? " rec" : kind === "proc" ? " proc" : kind === "err" ? " err" : "");
+        $("statusText").textContent = text;
+        $("overlapBadge").classList.toggle("hidden", !overlap);
+      }
+
+      function showError(summary, detail) {
+        $("errorSummary").textContent = summary;
+        $("errorDetail").textContent = detail || summary;
+        $("errorBanner").classList.remove("hidden");
+      }
+
+      function hideError() {
+        $("errorBanner").classList.add("hidden");
+      }
+
+      function copyText(str) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = str;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          toast("Copied to clipboard");
+        } catch (_) {
+          toast("Copy unavailable in this browser");
+        }
+      }
+
+      function escapeRegExp(s) {
+        return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+
+      function parsePair(raw) {
+        const m = String(raw || "").trim().match(/^(.+?)\s*(?:=|->|→|:)\s*(.+)$/);
+        return m ? { term: m[1].trim(), meaning: m[2].trim() } : null;
+      }
+
+      // Safely strip markdown code fences (```json ... ```) from model text
+      function stripJsonFences(raw) {
+        let s = String(raw || "").trim();
+        if (s.startsWith("```")) {
+          s = s.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+        }
+        return s;
+      }
+
+      // Strip codec parameters from MIME type (e.g., "audio/webm;codecs=opus" -> "audio/webm")
+      function cleanMimeType(mime) {
+        const base = String(mime || "audio/webm").split(";")[0].trim().toLowerCase();
+        return base || "audio/webm";
+      }
+
+      // Glossary persistence
+      function allGlossary() {
+        return state.useStarter ? state.glossary.concat(STARTER_PACK) : state.glossary.slice();
+      }
+
+      function persistGlossary() {
+        try { localStorage.setItem(STORAGE_KEYS.glossary, JSON.stringify(state.glossary)); } catch (_) {}
+      }
+
+      function saveGlossaryTerm(term, meaning) {
+        const t = String(term || "").trim();
+        const m = String(meaning || "").trim();
+        if (!t || !m) return false;
+        const idx = state.glossary.findIndex((x) => x.term.toLowerCase() === t.toLowerCase());
+        if (idx >= 0) state.glossary[idx].meaning = m;
+        else state.glossary.push({ term: t, meaning: m });
+        persistGlossary();
+        renderGlossary();
+        return true;
+      }
+
+      function renderGlossary() {
+        $("regionalToggle").checked = state.useStarter;
+        $("glossaryCount").textContent = String(state.glossary.length + (state.useStarter ? STARTER_PACK.length : 0));
+        const ul = $("glossaryList");
+        ul.innerHTML = "";
+        state.glossary.forEach((item, idx) => {
+          const li = document.createElement("li");
+          li.className = "g-item";
+          const span = document.createElement("span");
+          const strong = document.createElement("strong");
+          strong.style.color = "#fcd34d";
+          strong.textContent = item.term;
+          const desc = document.createElement("span");
+          desc.style.color = "var(--muted)";
+          desc.textContent = ` → ${item.meaning}`;
+          span.appendChild(strong);
+          span.appendChild(desc);
+
+          const del = document.createElement("button");
+          del.type = "button";
+          del.textContent = "×";
+          del.title = "Remove term";
+          del.style.cssText = "background:transparent;color:#fb7185;font-size:20px;font-weight:700;padding:0 4px;";
+          del.addEventListener("click", () => {
+            state.glossary.splice(idx, 1);
+            persistGlossary();
+            renderGlossary();
+          });
+          li.appendChild(span);
+          li.appendChild(del);
+          ul.appendChild(li);
+        });
+      }
+
+      function updateModelUI() {
+        $("modelBadge").textContent = state.model;
+        $("engineLabel").textContent = `Model: ${state.model}`;
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        const live = mode === "live";
+        $("modeLiveBtn").className = live ? "active-live" : "";
+        $("modeTurnBtn").className = !live ? "active-turn" : "";
+        $("liveBtn").classList.toggle("hidden", !live);
+        $("recordBtn").classList.toggle("hidden", live);
+      }
+
+      // Render conversation cards with inline Clarify
+      function renderEntry(entry, entryIdx) {
+        $("emptyState").classList.add("hidden");
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const meta = document.createElement("div");
+        meta.className = "card-meta";
+        const metaText = document.createElement("span");
+        metaText.textContent = `${entry.timestamp} • ${entry.direction === "HU-EN" ? "HU → EN" : "EN → HU"} • ${entry.model || state.model}`;
+        meta.appendChild(metaText);
+        if (entry.overlapDetected) {
+          const ov = document.createElement("span");
+          ov.className = "badge badge-overlap";
+          ov.textContent = "OVERLAP";
+          meta.appendChild(ov);
+        }
+        card.appendChild(meta);
+
+        entry.turns.forEach((turn, turnIdx) => {
+          const grid = document.createElement("div");
+          grid.className = "turn-grid";
+          if (turnIdx > 0) grid.style.marginTop = "8px";
+
+          // Original column
+          const orig = document.createElement("div");
+          orig.className = "box" + (state.tableFacing ? " flip" : "");
+          orig.innerHTML = `<div class="box-head"><span class="speaker"></span><button type="button" class="copy-mini">Copy</button></div><p class="turn-text"></p>`;
+          orig.querySelector(".speaker").textContent = turn.speaker || "Speaker A";
+          orig.querySelector(".turn-text").textContent = turn.original || "[unclear]";
+          orig.querySelector(".copy-mini").addEventListener("click", () => copyText(turn.original || ""));
+
+          // Translation column
+          const conf = (turn.confidence === "High" || turn.confidence === "Partial" || turn.confidence === "Unclear")
+            ? turn.confidence
+            : "Partial";
+          const needsAlert = conf === "Unclear" || conf === "Partial" || /\[unclear\]/i.test(`${turn.original || ""} ${turn.translation || ""}`);
+
+          const trans = document.createElement("div");
+          trans.className = "box";
+          trans.innerHTML = `
+            <div class="box-head">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="conf conf-${conf}">${conf}</span>
+                ${turn.clarification ? `<span class="clarified-pill">Clarified</span>` : ""}
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" class="clarify-btn ${needsAlert ? "alert" : ""}">Clarify</button>
+                <button type="button" class="copy-mini">Copy</button>
+              </div>
+            </div>
+            <p class="turn-text" style="font-weight:600;"></p>
+            ${turn.note ? `<p class="note"></p>` : ""}
+            ${turn.clarification ? `<p class="clar-note"></p>` : ""}
+          `;
+          trans.querySelector(".turn-text").textContent = turn.translation || "[unclear]";
+          if (turn.note) trans.querySelector(".note").textContent = turn.note;
+          if (turn.clarification) trans.querySelector(".clar-note").textContent = `Clarification: ${turn.clarification}`;
+          trans.querySelector(".copy-mini").addEventListener("click", () => copyText(turn.translation || ""));
+
+          // Inline Clarify panel
+          const panel = document.createElement("div");
+          panel.className = "clar-panel hidden";
+          panel.innerHTML = `
+            <input type="text" class="c-raw" placeholder='e.g. "Kori = our Toyota Corolla"' />
+            <div class="flex flex-wrap gap-1">
+              <input type="text" class="c-term flex-1" placeholder="Term (Kori)" />
+              <input type="text" class="c-meaning flex-1" placeholder="Meaning (our Toyota Corolla)" />
+            </div>
+            <label class="flex items-center gap-2" style="font-size:12px;color:#cbd5e1;cursor:pointer;">
+              <input type="checkbox" class="c-save" checked style="width:16px;height:16px;accent-color:var(--sky);" />
+              <span>Save to Glossary for future translations</span>
+            </label>
+            <div class="flex justify-end gap-2">
+              <button type="button" class="btn c-cancel" style="padding:5px 10px;min-height:32px;">Cancel</button>
+              <button type="button" class="btn btn-emerald c-apply" style="padding:5px 10px;min-height:32px;">Apply &amp; Re-translate</button>
+            </div>
+          `;
+          const cRaw = panel.querySelector(".c-raw");
+          const cTerm = panel.querySelector(".c-term");
+          const cMeaning = panel.querySelector(".c-meaning");
+          const cSave = panel.querySelector(".c-save");
+
+          const initParsed = parsePair(turn.clarification || "");
+          cRaw.value = turn.clarification || "";
+          if (initParsed) { cTerm.value = initParsed.term; cMeaning.value = initParsed.meaning; }
+
+          cRaw.addEventListener("input", () => {
+            const p = parsePair(cRaw.value);
+            if (p) { cTerm.value = p.term; cMeaning.value = p.meaning; }
+          });
+
+          trans.querySelector(".clarify-btn").addEventListener("click", () => {
+            panel.classList.toggle("hidden");
+            if (!panel.classList.contains("hidden")) cRaw.focus();
+          });
+          panel.querySelector(".c-cancel").addEventListener("click", () => panel.classList.add("hidden"));
+          panel.querySelector(".c-apply").addEventListener("click", async () => {
+            await applyClarification(entryIdx, turnIdx, {
+              raw: cRaw.value.trim(),
+              term: cTerm.value.trim(),
+              meaning: cMeaning.value.trim(),
+              save: cSave.checked
+            });
+          });
+
+          trans.appendChild(panel);
+          grid.appendChild(orig);
+          grid.appendChild(trans);
+          card.appendChild(grid);
+
+          if (state.tts && "speechSynthesis" in window && turn.translation && turn.translation !== "[unclear]") {
+            try {
+              window.speechSynthesis.cancel();
+              const u = new SpeechSynthesisUtterance(turn.translation);
+              u.lang = entry.direction === "HU-EN" ? "en-US" : "hu-HU";
+              window.speechSynthesis.speak(u);
+            } catch (_) {}
+          }
+        });
+
+        $("feed").appendChild(card);
+      }
+
+      function rerender() {
+        const feed = $("feed");
+        const empty = $("emptyState");
+        feed.innerHTML = "";
+        feed.appendChild(empty);
+        if (!state.history.length) {
+          empty.classList.remove("hidden");
+          return;
+        }
+        empty.classList.add("hidden");
+        state.history.forEach((entry, idx) => renderEntry(entry, idx));
+      }
+
+      // Apply clarification locally and optionally re-translate with Gemini
+      async function applyClarification(entryIdx, turnIdx, opts) {
+        const entry = state.history[entryIdx];
+        if (!entry || !entry.turns[turnIdx]) return;
+        const turn = entry.turns[turnIdx];
+        const parsed = parsePair(opts.raw);
+        const term = opts.term || (parsed ? parsed.term : "");
+        const meaning = opts.meaning || (parsed ? parsed.meaning : "");
+        const clarification = opts.raw || (term && meaning ? `${term} = ${meaning}` : "");
+
+        if (!clarification && !(term && meaning)) {
+          toast("Enter a clarification first.");
+          return;
+        }
+
+        if (opts.save && term && meaning) saveGlossaryTerm(term, meaning);
+        turn.clarification = clarification;
+
+        if (state.apiKey.trim()) {
+          const updated = await geminiRetranslateTurn(entry, turn, clarification);
+          if (updated) {
+            turn.translation = updated.translation || turn.translation;
+            turn.confidence = updated.confidence || "High";
+            turn.note = updated.note || `Updated with clarification: ${clarification}`;
+            rerender();
+            toast("Re-translated with Gemini");
+            return;
+          }
+        }
+
+        // Immediate local fallback update
+        let localText = turn.translation || turn.original || "";
+        if (term && meaning) {
+          localText = localText.replace(new RegExp(`\\b${escapeRegExp(term)}\\b`, "gi"), `${term} (${meaning})`);
+        }
+        if (/\[unclear\]/i.test(localText) && meaning) {
+          localText = localText.replace(/\[unclear\]/i, term ? `${term} (${meaning})` : meaning);
+        }
+        turn.translation = localText;
+        turn.confidence = "High";
+        turn.note = `Clarified locally${term ? ` (${term} → ${meaning})` : ""}.`;
+        rerender();
+        toast(opts.save && term ? `Saved "${term}" to Glossary` : "Clarification applied");
+      }
+
+      function insertDemoTurn() {
+        state.history.unshift({
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          direction: "HU-EN",
+          model: "Demo Turn",
+          overlapDetected: true,
+          turns: [{
+            speaker: "Speaker A",
+            original: "A miénk is a kori, hát az még rövidebb. Az egy kicsit magasabb, ebbe is így ül, abba is így ül, de...",
+            translation: "Ours is the [unclear], well that one is even shorter. That one is a bit taller, it sits like this in this one, sits like this in that one, but...",
+            confidence: "Partial",
+            note: 'Tap Clarify and enter: "Kori = our Toyota Corolla"'
+          }]
+        });
+        rerender();
+        toast("Demo turn added — tap Clarify!");
+      }
+
+      // Gemini REST API helpers
+      function buildSystemPrompt() {
+        const target = state.direction === "HU-EN" ? "English" : "Szeklerland Hungarian (Székely / Hungarian)";
+        const glossaryText = allGlossary().map((g) => `- "${g.term}" = ${g.meaning}`).join("\n") || "(none)";
+        return [
+          "You are an honest, strict Szeklerland Hungarian (Székely) and English interpreter.",
+          "CRITICAL RULES:",
+          "1. Diarize overlapping speakers into distinct turns labeled 'Speaker A', 'Speaker B', etc.",
+          "2. Preserve Szeklerland regional vocabulary and idioms accurately.",
+          "3. NEVER invent, guess, or hallucinate unclear, garbled, or overlapping words. Mark them literally as [unclear].",
+          `4. Translate into ${target}.`,
+          "5. Assign confidence per turn: 'High', 'Partial', or 'Unclear'.",
+          "6. Return ONLY valid JSON with this exact shape:",
+          '{"overlapDetected": boolean, "turns": [{"speaker": "Speaker A", "original": "...", "translation": "...", "confidence": "High|Partial|Unclear", "note": "optional brief note"}]}',
+          "",
+          "USER GLOSSARY:",
+          glossaryText
+        ].join("\n");
+      }
+
+      async function callGemini({ text, audioBase64, mimeType }) {
+        if (state.busy) return;
+        const key = state.apiKey.trim();
+        if (!key) {
+          setStatus("err", "Missing Gemini API key.");
+          showError("Missing API Key", "Open Settings (⚙), paste your Gemini API key, and click Save.");
+          return;
+        }
+
+        state.busy = true;
+        hideError();
+        setStatus("proc", `Translating with ${state.model}...`);
+
+        const parts = audioBase64
+          ? [
+              { text: "Transcribe and translate this audio, separating overlapping speakers." },
+              { inlineData: { mimeType: cleanMimeType(mimeType), data: audioBase64 } }
+            ]
+          : [{ text: `Transcribe/clean and translate carefully:\n\n${text}` }];
+
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(key)}`;
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts }],
+              systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          });
+
+          const rawBody = await res.text();
+          if (!res.ok) {
+            let detail = rawBody;
+            try {
+              const errJson = JSON.parse(rawBody);
+              if (errJson.error) detail = `HTTP ${res.status} (${errJson.error.status || "ERROR"}): ${errJson.error.message || rawBody}`;
+            } catch (_) {}
+            throw new Error(detail);
+          }
+
+          const apiData = JSON.parse(rawBody);
+          const candidateText = apiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!candidateText) {
+            throw new Error(`Empty response from ${state.model}: ${rawBody.slice(0, 300)}`);
+          }
+
+          const cleaned = stripJsonFences(candidateText);
+          let parsed;
+          try {
+            parsed = JSON.parse(cleaned);
+          } catch (_) {
+            // Safe fallback if model returned plain text instead of JSON
+            parsed = {
+              overlapDetected: false,
+              turns: [{
+                speaker: "Speaker A",
+                original: text || "[audio clip]",
+                translation: cleaned,
+                confidence: "Partial",
+                note: "Returned as plain text (non-JSON)."
+              }]
+            };
+          }
+
+          const turns = Array.isArray(parsed.turns) && parsed.turns.length
+            ? parsed.turns
+            : [{ speaker: "Speaker A", original: "[unclear]", translation: "[unclear]", confidence: "Unclear" }];
+
+          state.history.unshift({
+            timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            direction: state.direction,
+            model: state.model,
+            overlapDetected: Boolean(parsed.overlapDetected),
+            turns
+          });
+          rerender();
+          setStatus("ready", state.liveRunning ? "Listening (6s chunks)..." : `Ready (${state.model}).`, Boolean(parsed.overlapDetected));
+        } catch (err) {
+          const msg = err && err.message ? err.message : String(err);
+          setStatus("err", "Translation failed — see details above.");
+          showError("Gemini API Error", msg);
+        } finally {
+          state.busy = false;
+        }
+      }
+
+      async function geminiRetranslateTurn(entry, turn, clarification) {
+        try {
+          const target = entry.direction === "HU-EN" ? "English" : "Szeklerland Hungarian";
+          const glossaryText = allGlossary().map((g) => `- "${g.term}" = ${g.meaning}`).join("\n") || "(none)";
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                role: "user",
+                parts: [{
+                  text: `Original: ${turn.original}\nClarification: ${clarification}\nTarget: ${target}\nGlossary:\n${glossaryText}\nReturn JSON only: {"translation":"...","confidence":"High|Partial|Unclear","note":"..."}`
+                }]
+              }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          });
+          if (!res.ok) return null;
+          const data = await res.json();
+          const text = stripJsonFences(data?.candidates?.[0]?.content?.parts?.[0]?.text || "");
+          return JSON.parse(text);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      // Web Audio API level meter / VAD
+      function startVad(stream) {
+        stopVad();
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+          const src = audioCtx.createMediaStreamSource(stream);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          src.connect(analyser);
+          const buf = new Uint8Array(analyser.frequencyBinCount);
+          const tick = () => {
+            if (!analyser) return;
+            analyser.getByteFrequencyData(buf);
+            let sum = 0;
+            for (let i = 0; i < buf.length; i++) sum += buf[i];
+            const pct = Math.min(100, Math.round((sum / buf.length) * 1.9));
+            $("vadBar").style.width = `${pct}%`;
+            vadRaf = requestAnimationFrame(tick);
+          };
+          tick();
+        } catch (_) {}
+      }
+
+      function stopVad() {
+        if (vadRaf) cancelAnimationFrame(vadRaf);
+        vadRaf = null;
+        analyser = null;
+        $("vadBar").style.width = "0%";
+        if (audioCtx) {
+          audioCtx.close().catch(() => {});
+          audioCtx = null;
+        }
+      }
+
+      function handleMicError(err) {
+        const name = err && err.name ? err.name : "MicError";
+        const msg = err && err.message ? err.message : String(err);
+        let hint = "";
+        if (name === "NotAllowedError" || /permission|denied|policy/i.test(msg)) {
+          hint = "\nHint: Inside Google Sites iframes, browser microphone permissions may be blocked. Ensure site uses HTTPS and mic permission is allowed, or paste transcripts in the text box below.";
+        }
+        setStatus("err", "Microphone blocked or unavailable.");
+        showError(`Microphone Error (${name})`, msg + hint);
+      }
+
+      async function handleAudioBlob(blob) {
+        if (!blob || blob.size < 1500) return; // Skip tiny/silent chunks under 1.5KB
+        const reader = new FileReader();
+        reader.onloadend = async () => {
+          const b64 = String(reader.result || "").split(",")[1];
+          if (b64) await callGemini({ audioBase64: b64, mimeType: cleanMimeType(blob.type) });
+        };
+        reader.readAsDataURL(blob);
+      }
+
+      // Live Conversation mode (continuous 6-second rolling chunks)
+      function stopLive() {
+        state.liveRunning = false;
+        clearTimeout(liveTimer);
+        liveTimer = null;
+        if (liveRecorder && liveRecorder.state === "recording") {
+          try { liveRecorder.stop(); } catch (_) {}
+        }
+        liveRecorder = null;
+        if (liveStream) {
+          liveStream.getTracks().forEach((t) => t.stop());
+          liveStream = null;
+        }
+        stopVad();
+        $("liveLabel").textContent = "Start Live Conversation";
+        $("liveBtn").className = "primary btn-emerald";
+        setStatus("ready", "Live stopped.");
+      }
+
+      async function startLive() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          handleMicError(new Error("navigator.mediaDevices.getUserMedia is not available in this context/iframe."));
+          return;
+        }
+        try {
+          hideError();
+          liveStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          state.liveRunning = true;
+          startVad(liveStream);
+          $("liveLabel").textContent = "Stop Live Conversation";
+          $("liveBtn").className = "primary btn-rose";
+          setStatus("rec", "Listening (6s rolling chunks)...");
+
+          const cycle = () => {
+            if (!state.liveRunning || !liveStream) return;
+            const chunks = [];
+            try {
+              liveRecorder = new MediaRecorder(liveStream);
+            } catch (err) {
+              stopLive();
+              handleMicError(err);
+              return;
+            }
+            liveRecorder.ondataavailable = (e) => {
+              if (e.data && e.data.size > 0) chunks.push(e.data);
+            };
+            liveRecorder.onstop = async () => {
+              const type = cleanMimeType(liveRecorder ? liveRecorder.mimeType : "audio/webm");
+              await handleAudioBlob(new Blob(chunks, { type }));
+            };
+            liveRecorder.start();
+            liveTimer = setTimeout(() => {
+              if (liveRecorder && liveRecorder.state === "recording") liveRecorder.stop();
+              if (state.liveRunning) cycle();
+            }, 6000);
+          };
+          cycle();
+        } catch (err) {
+          stopLive();
+          handleMicError(err);
+        }
+      }
+
+      // Initialize app & global error handlers
+      function init() {
+        window.addEventListener("error", (ev) => {
+          const msg = ev && ev.message ? ev.message : "Runtime error";
+          const detail = ev && ev.error && ev.error.stack ? ev.error.stack : msg;
+          setStatus("err", `Runtime error: ${msg}`);
+          showError("JavaScript Runtime Error", detail);
+        });
+        window.addEventListener("unhandledrejection", (ev) => {
+          const msg = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : "Unhandled promise rejection";
+          setStatus("err", `Async error: ${msg}`);
+          showError("Unhandled Async Error", msg);
+        });
+
+        try {
+          const g = localStorage.getItem(STORAGE_KEYS.glossary);
+          if (g) {
+            const parsed = JSON.parse(g);
+            if (Array.isArray(parsed)) state.glossary = parsed;
+          }
+          const s = localStorage.getItem(STORAGE_KEYS.starter);
+          if (s !== null) state.useStarter = JSON.parse(s);
+          const k = localStorage.getItem(STORAGE_KEYS.apiKey);
+          if (k) state.apiKey = k;
+          const m = localStorage.getItem(STORAGE_KEYS.model);
+          if (m && MODEL_OPTIONS.includes(m)) state.model = m;
+        } catch (_) {}
+
+        renderGlossary();
+        updateModelUI();
+        setMode("live");
+
+        // Header controls
+        $("directionBtn").addEventListener("click", () => {
+          state.direction = state.direction === "HU-EN" ? "EN-HU" : "HU-EN";
+          $("directionBtn").textContent = state.direction === "HU-EN" ? "HU → EN" : "EN → HU";
+        });
+        $("modeLiveBtn").addEventListener("click", () => setMode("live"));
+        $("modeTurnBtn").addEventListener("click", () => {
+          if (state.liveRunning) stopLive();
+          setMode("turn");
+        });
+
+        // Live & Turn recording controls
+        $("liveBtn").addEventListener("click", () => (state.liveRunning ? stopLive() : startLive()));
+        $("recordBtn").addEventListener("click", async () => {
+          if (state.recording && turnRecorder) {
+            turnRecorder.stop();
+            state.recording = false;
+            $("recordLabel").textContent = "Tap to Record Turn";
+            $("recordBtn").className = "primary btn-amber";
+            stopVad();
+            return;
+          }
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            handleMicError(new Error("Microphone API unavailable in this iframe/browser."));
+            return;
+          }
+          try {
+            hideError();
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            startVad(stream);
+            turnRecorder = new MediaRecorder(stream);
+            turnChunks = [];
+            turnRecorder.ondataavailable = (e) => {
+              if (e.data && e.data.size > 0) turnChunks.push(e.data);
+            };
+            turnRecorder.onstop = async () => {
+              stream.getTracks().forEach((t) => t.stop());
+              await handleAudioBlob(new Blob(turnChunks, { type: cleanMimeType(turnRecorder.mimeType) }));
+            };
+            turnRecorder.start();
+            state.recording = true;
+            $("recordLabel").textContent = "Stop Recording Turn";
+            $("recordBtn").className = "primary btn-rose";
+            setStatus("rec", "Recording turn...");
+          } catch (err) {
+            handleMicError(err);
+          }
+        });
+
+        // Manual text translation
+        $("sendBtn").addEventListener("click", async () => {
+          const text = $("manualInput").value.trim();
+          if (!text) return;
+          $("manualInput").value = "";
+          await callGemini({ text });
+        });
+        $("manualInput").addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            $("sendBtn").click();
+          }
+        });
+
+        // Status strip controls
+        $("demoBtn").addEventListener("click", insertDemoTurn);
+        $("tableBtn").addEventListener("click", () => {
+          state.tableFacing = !state.tableFacing;
+          $("tableBtn").textContent = `Table-Facing: ${state.tableFacing ? "On" : "Off"}`;
+          $("tableBtn").classList.toggle("active", state.tableFacing);
+          document.querySelectorAll(".turn-grid .box:first-child").forEach((el) => el.classList.toggle("flip", state.tableFacing));
+        });
+        $("ttsBtn").addEventListener("click", () => {
+          state.tts = !state.tts;
+          $("ttsBtn").textContent = `TTS: ${state.tts ? "On" : "Muted"}`;
+          $("ttsBtn").classList.toggle("active", state.tts);
+        });
+        $("copyErrorBtn").addEventListener("click", () => copyText($("errorDetail").textContent));
+        $("dismissErrorBtn").addEventListener("click", hideError);
+
+        // Export & Clear
+        $("exportBtn").addEventListener("click", () => {
+          if (!state.history.length) return toast("Nothing to export.");
+          const txt = state.history.slice().reverse().map((e) =>
+            `[${e.timestamp}] (${e.direction} • ${e.model || state.model})\n` +
+            e.turns.map((t) =>
+              `  ${t.speaker}: ${t.original}\n  => ${t.translation} [${t.confidence}]` +
+              (t.clarification ? `\n     Clarification: ${t.clarification}` : "")
+            ).join("\n")
+          ).join("\n\n");
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" }));
+          a.download = `szekler-translator-${new Date().toISOString().slice(0, 10)}.txt`;
+          a.click();
+        });
+        $("clearBtn").addEventListener("click", () => {
+          state.history = [];
+          rerender();
+          hideError();
+          setStatus("ready", "Cleared.");
+        });
+
+        // Glossary Modal
+        $("glossaryBtn").addEventListener("click", () => $("glossaryModal").classList.remove("hidden"));
+        $("closeGlossaryBtn").addEventListener("click", () => $("glossaryModal").classList.add("hidden"));
+        $("regionalToggle").addEventListener("change", () => {
+          state.useStarter = $("regionalToggle").checked;
+          try { localStorage.setItem(STORAGE_KEYS.starter, JSON.stringify(state.useStarter)); } catch (_) {}
+          renderGlossary();
+        });
+        $("addGlossaryBtn").addEventListener("click", () => {
+          if (saveGlossaryTerm($("gTerm").value, $("gMeaning").value)) {
+            $("gTerm").value = "";
+            $("gMeaning").value = "";
+            toast("Saved to Glossary");
+          }
+        });
+
+        // Settings Modal
+        $("settingsBtn").addEventListener("click", () => {
+          $("apiKeyInput").value = state.apiKey;
+          $("modelSelect").value = state.model;
+          $("testApiOut").classList.add("hidden");
+          $("settingsModal").classList.remove("hidden");
+        });
+        $("closeSettingsBtn").addEventListener("click", () => $("settingsModal").classList.add("hidden"));
+        $("saveSettingsBtn").addEventListener("click", () => {
+          state.apiKey = $("apiKeyInput").value.trim();
+          state.model = $("modelSelect").value;
+          try {
+            localStorage.setItem(STORAGE_KEYS.apiKey, state.apiKey);
+            localStorage.setItem(STORAGE_KEYS.model, state.model);
+          } catch (_) {}
+          updateModelUI();
+          $("settingsModal").classList.add("hidden");
+          hideError();
+          setStatus("ready", `Saved — using ${state.model}.`);
+          toast("Settings saved");
+        });
+        $("testApiBtn").addEventListener("click", async () => {
+          const out = $("testApiOut");
+          out.classList.remove("hidden");
+          const key = $("apiKeyInput").value.trim();
+          const model = $("modelSelect").value;
+          if (!key) {
+            out.textContent = "ERROR: Please enter a Gemini API key first.";
+            return;
+          }
+          out.textContent = `Testing ${model}...`;
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ parts: [{ text: "Reply OK" }] }] })
+            });
+            const body = await res.text();
+            out.textContent = `HTTP ${res.status}\n${body.slice(0, 450)}`;
+          } catch (err) {
+            out.textContent = `NETWORK ERROR: ${err.message}`;
+          }
+        });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
+```
