@@ -61,6 +61,14 @@
       top: 0;
       z-index: 40;
     }
+    .top-live-bar {
+      background: rgba(2, 6, 23, 0.97);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      position: sticky;
+      top: 60px;
+      z-index: 39;
+    }
     .logo {
       width: 38px;
       height: 38px;
@@ -460,7 +468,7 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-1">
-        <button id="directionBtn" type="button" class="btn">HU → EN</button>
+        <button id="directionBtn" type="button" class="btn">Auto HU⇄EN</button>
         <div class="seg" role="group" aria-label="Recording mode">
           <button id="modeTurnBtn" type="button">Turn</button>
           <button id="modeLiveBtn" type="button" class="active-live">Live</button>
@@ -472,6 +480,19 @@
       </div>
     </div>
   </header>
+
+  <!-- Sticky Top Live Action Bar (always 1 tap away) -->
+  <div class="top-live-bar">
+    <div class="wrap flex items-center gap-2">
+      <button id="liveBtn" type="button" class="primary btn-emerald flex-1" style="min-height:44px;padding:10px 14px;font-size:14px;">
+        <span class="dot" style="background:#fff;"></span>
+        <span id="liveLabel">Start Live Conversation</span>
+      </button>
+      <button id="recordBtn" type="button" class="primary btn-amber flex-1 hidden" style="min-height:44px;padding:10px 14px;font-size:14px;">
+        <span id="recordLabel">Tap to Record Turn</span>
+      </button>
+    </div>
+  </div>
 
   <!-- Status & Diagnostics Strip -->
   <div class="status-strip">
@@ -519,14 +540,7 @@
     </section>
 
     <section class="dock">
-      <button id="liveBtn" type="button" class="primary btn-emerald">
-        <span class="dot" style="background:#fff;"></span>
-        <span id="liveLabel">Start Live Conversation</span>
-      </button>
-      <button id="recordBtn" type="button" class="primary btn-amber hidden">
-        <span id="recordLabel">Tap to Record Turn</span>
-      </button>
-      <div class="input-row">
+      <div class="input-row" style="margin-top:0;">
         <textarea id="manualInput" placeholder="Paste or type Hungarian / English (e.g., 'A miénk is a Kori, hát az még rövidebb...')"></textarea>
         <button id="sendBtn" type="button" class="btn btn-emerald" style="padding:0 16px;">Translate</button>
       </div>
@@ -582,6 +596,14 @@
             <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
           </select>
         </div>
+        <div>
+          <label for="pacingSelect" style="display:block;font-weight:700;margin-bottom:5px;">Live Chunk Pacing</label>
+          <select id="pacingSelect" class="w-full">
+            <option value="10000">Relaxed (10s chunks)</option>
+            <option value="9000" selected>Normal (9s chunks — best for reading)</option>
+            <option value="6000">Fast (6s chunks)</option>
+          </select>
+        </div>
         <div class="flex gap-2">
           <button id="testApiBtn" type="button" class="btn flex-1" style="color:#fcd34d;">Test API Key</button>
           <button id="saveSettingsBtn" type="button" class="btn btn-emerald flex-1">Save</button>
@@ -616,13 +638,22 @@
         glossary: "szekler_glossary_v2",
         starter: "szekler_starter_v2",
         apiKey: "szekler_apikey_v2",
-        model: "szekler_model_v2"
+        model: "szekler_model_v2",
+        pacing: "szekler_pacing_v2"
+      };
+
+      const DIRECTIONS = ["AUTO", "HU-EN", "EN-HU"];
+      const DIRECTION_LABELS = {
+        "AUTO": "Auto HU⇄EN",
+        "HU-EN": "HU → EN",
+        "EN-HU": "EN → HU"
       };
 
       const state = {
         mode: "live",
-        direction: "HU-EN",
+        direction: "AUTO",
         model: "gemini-3.5-flash-lite",
+        pacingMs: 9000,
         apiKey: "",
         tableFacing: false,
         tts: false,
@@ -642,17 +673,8 @@
       let audioCtx = null;
       let analyser = null;
       let vadRaf = null;
-
-      const $ = (id) => document.getElementById(id);
-
-      // UI helpers
-      function toast(msg) {
-        const el = $("toast");
-        el.textContent = msg;
-        el.classList.remove("hidden");
-        clearTimeout(el._t);
-        el._t = setTimeout(() => el.classList.add("hidden"), 2500);
-      }
+      const audioQueue = [];
+      let drainingQueue = false;
 
       function setStatus(kind, text, overlap) {
         $("statusDot").className = "dot" + (kind === "rec" ? " rec" : kind === "proc" ? " proc" : kind === "err" ? " err" : "");
@@ -786,7 +808,8 @@
         const meta = document.createElement("div");
         meta.className = "card-meta";
         const metaText = document.createElement("span");
-        metaText.textContent = `${entry.timestamp} • ${entry.direction === "HU-EN" ? "HU → EN" : "EN → HU"} • ${entry.model || state.model}`;
+        const dirLabel = DIRECTION_LABELS[entry.direction] || "Auto HU⇄EN";
+        metaText.textContent = `${entry.timestamp} • ${dirLabel} • ${entry.model || state.model}`;
         meta.appendChild(metaText);
         if (entry.overlapDetected) {
           const ov = document.createElement("span");
@@ -892,7 +915,8 @@
             try {
               window.speechSynthesis.cancel();
               const u = new SpeechSynthesisUtterance(turn.translation);
-              u.lang = entry.direction === "HU-EN" ? "en-US" : "hu-HU";
+              const isHungarianOut = entry.direction === "EN-HU" || (entry.direction === "AUTO" && /[áéíóöőúüű]/i.test(turn.translation));
+              u.lang = isHungarianOut ? "hu-HU" : "en-US";
               window.speechSynthesis.speak(u);
             } catch (_) {}
           }
@@ -979,7 +1003,11 @@
 
       // Gemini REST API helpers
       function buildSystemPrompt() {
-        const target = state.direction === "HU-EN" ? "English" : "Szeklerland Hungarian (Székely / Hungarian)";
+        const directionRule = state.direction === "AUTO"
+          ? "Auto-detect the spoken/typed language per turn: if Hungarian (including Szeklerland dialect), translate to clear English; if English, translate to clear, natural, everyday/basic Hungarian that family members easily understand."
+          : (state.direction === "HU-EN"
+              ? "Translate Hungarian (including Szeklerland dialect) into clear English."
+              : "Translate English into clear, natural, everyday/basic Hungarian that family members easily understand.");
         const glossaryText = allGlossary().map((g) => `- "${g.term}" = ${g.meaning}`).join("\n") || "(none)";
         return [
           "You are an honest, strict Szeklerland Hungarian (Székely) and English interpreter.",
@@ -987,7 +1015,7 @@
           "1. Diarize overlapping speakers into distinct turns labeled 'Speaker A', 'Speaker B', etc.",
           "2. Preserve Szeklerland regional vocabulary and idioms accurately.",
           "3. NEVER invent, guess, or hallucinate unclear, garbled, or overlapping words. Mark them literally as [unclear].",
-          `4. Translate into ${target}.`,
+          `4. ${directionRule}`,
           "5. Assign confidence per turn: 'High', 'Partial', or 'Unclear'.",
           "6. Return ONLY valid JSON with this exact shape:",
           '{"overlapDetected": boolean, "turns": [{"speaker": "Speaker A", "original": "...", "translation": "...", "confidence": "High|Partial|Unclear", "note": "optional brief note"}]}',
@@ -1008,12 +1036,8 @@
 
         state.busy = true;
         hideError();
-        setStatus("proc", `Translating with ${state.model}...`);
-
-        const parts = audioBase64
-          ? [
-              { text: "Transcribe and translate this audio, separating overlapping speakers." },
-              { inlineData: { mimeType: cleanMimeType(mimeType), data: audioBase64 } }
+        const queueInfo = audioQueue.length ? ` (${audioQueue.length} queued)` : "";
+        setStatus("proc", `Translating with ${state.model}${queueInfo}...`);
             ]
           : [{ text: `Transcribe/clean and translate carefully:\n\n${text}` }];
 
@@ -1075,7 +1099,8 @@
             turns
           });
           rerender();
-          setStatus("ready", state.liveRunning ? "Listening (6s chunks)..." : `Ready (${state.model}).`, Boolean(parsed.overlapDetected));
+          const pacingSec = Math.round(state.pacingMs / 1000);
+          setStatus("ready", state.liveRunning ? `Listening (${pacingSec}s queued chunks)...` : `Ready (${state.model}).`, Boolean(parsed.overlapDetected));
         } catch (err) {
           const msg = err && err.message ? err.message : String(err);
           setStatus("err", "Translation failed — see details above.");
@@ -1087,7 +1112,11 @@
 
       async function geminiRetranslateTurn(entry, turn, clarification) {
         try {
-          const target = entry.direction === "HU-EN" ? "English" : "Szeklerland Hungarian";
+          const target = entry.direction === "EN-HU"
+            ? "clear, natural, everyday/basic Hungarian"
+            : (entry.direction === "HU-EN"
+                ? "English"
+                : "the opposite language (English if original is Hungarian; clear, natural, everyday/basic Hungarian if original is English)");
           const glossaryText = allGlossary().map((g) => `- "${g.term}" = ${g.meaning}`).join("\n") || "(none)";
           const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
           const res = await fetch(endpoint, {
@@ -1137,39 +1166,30 @@
         } catch (_) {}
       }
 
-      function stopVad() {
-        if (vadRaf) cancelAnimationFrame(vadRaf);
-        vadRaf = null;
-        analyser = null;
-        $("vadBar").style.width = "0%";
-        if (audioCtx) {
-          audioCtx.close().catch(() => {});
-          audioCtx = null;
+      async function drainAudioQueue() {
+        if (drainingQueue) return;
+        drainingQueue = true;
+        try {
+          while (audioQueue.length > 0) {
+            while (state.busy) {
+              await new Promise((r) => setTimeout(r, 250));
+            }
+            const nextItem = audioQueue.shift();
+            if (!nextItem) break;
+            await handleAudioBlob(nextItem);
+          }
+        } finally {
+          drainingQueue = false;
         }
       }
 
-      function handleMicError(err) {
-        const name = err && err.name ? err.name : "MicError";
-        const msg = err && err.message ? err.message : String(err);
-        let hint = "";
-        if (name === "NotAllowedError" || /permission|denied|policy/i.test(msg)) {
-          hint = "\nHint: Inside Google Sites iframes, browser microphone permissions may be blocked. Ensure site uses HTTPS and mic permission is allowed, or paste transcripts in the text box below.";
-        }
-        setStatus("err", "Microphone blocked or unavailable.");
-        showError(`Microphone Error (${name})`, msg + hint);
+      function enqueueAudioBlob(blob) {
+        if (!blob || blob.size < 1500) return;
+        audioQueue.push(blob);
+        drainAudioQueue();
       }
 
-      async function handleAudioBlob(blob) {
-        if (!blob || blob.size < 1500) return; // Skip tiny/silent chunks under 1.5KB
-        const reader = new FileReader();
-        reader.onloadend = async () => {
-          const b64 = String(reader.result || "").split(",")[1];
-          if (b64) await callGemini({ audioBase64: b64, mimeType: cleanMimeType(blob.type) });
-        };
-        reader.readAsDataURL(blob);
-      }
-
-      // Live Conversation mode (continuous 6-second rolling chunks)
+      // Live Conversation mode (continuous rolling chunks with 250ms overlap & queue)
       function stopLive() {
         state.liveRunning = false;
         clearTimeout(liveTimer);
@@ -1184,7 +1204,7 @@
         }
         stopVad();
         $("liveLabel").textContent = "Start Live Conversation";
-        $("liveBtn").className = "primary btn-emerald";
+        $("liveBtn").className = "primary btn-emerald flex-1";
         setStatus("ready", "Live stopped.");
       }
 
@@ -1199,31 +1219,40 @@
           state.liveRunning = true;
           startVad(liveStream);
           $("liveLabel").textContent = "Stop Live Conversation";
-          $("liveBtn").className = "primary btn-rose";
-          setStatus("rec", "Listening (6s rolling chunks)...");
+          $("liveBtn").className = "primary btn-rose flex-1";
+          const pacingSec = Math.round(state.pacingMs / 1000);
+          setStatus("rec", `Listening (${pacingSec}s queued chunks)...`);
 
           const cycle = () => {
             if (!state.liveRunning || !liveStream) return;
             const chunks = [];
+            let recorderForCycle;
             try {
-              liveRecorder = new MediaRecorder(liveStream);
+              recorderForCycle = new MediaRecorder(liveStream);
+              liveRecorder = recorderForCycle;
             } catch (err) {
               stopLive();
               handleMicError(err);
               return;
             }
-            liveRecorder.ondataavailable = (e) => {
+            recorderForCycle.ondataavailable = (e) => {
               if (e.data && e.data.size > 0) chunks.push(e.data);
             };
-            liveRecorder.onstop = async () => {
-              const type = cleanMimeType(liveRecorder ? liveRecorder.mimeType : "audio/webm");
-              await handleAudioBlob(new Blob(chunks, { type }));
+            recorderForCycle.onstop = () => {
+              const type = cleanMimeType(recorderForCycle.mimeType || "audio/webm");
+              enqueueAudioBlob(new Blob(chunks, { type }));
             };
-            liveRecorder.start();
+            recorderForCycle.start();
             liveTimer = setTimeout(() => {
-              if (liveRecorder && liveRecorder.state === "recording") liveRecorder.stop();
-              if (state.liveRunning) cycle();
-            }, 6000);
+              if (!state.liveRunning) return;
+              // Start next recorder 250ms before stopping current so fast speech isn't clipped
+              cycle();
+              setTimeout(() => {
+                if (recorderForCycle && recorderForCycle.state === "recording") {
+                  try { recorderForCycle.stop(); } catch (_) {}
+                }
+              }, 250);
+            }, state.pacingMs);
           };
           cycle();
         } catch (err) {
@@ -1258,16 +1287,21 @@
           if (k) state.apiKey = k;
           const m = localStorage.getItem(STORAGE_KEYS.model);
           if (m && MODEL_OPTIONS.includes(m)) state.model = m;
+          const p = Number(localStorage.getItem(STORAGE_KEYS.pacing));
+          if ([10000, 9000, 6000].includes(p)) state.pacingMs = p;
         } catch (_) {}
 
         renderGlossary();
         updateModelUI();
         setMode("live");
+        $("directionBtn").textContent = DIRECTION_LABELS[state.direction] || "Auto HU⇄EN";
 
         // Header controls
         $("directionBtn").addEventListener("click", () => {
-          state.direction = state.direction === "HU-EN" ? "EN-HU" : "HU-EN";
-          $("directionBtn").textContent = state.direction === "HU-EN" ? "HU → EN" : "EN → HU";
+          const i = DIRECTIONS.indexOf(state.direction);
+          state.direction = DIRECTIONS[(i + 1) % DIRECTIONS.length];
+          $("directionBtn").textContent = DIRECTION_LABELS[state.direction];
+          toast(`Direction: ${DIRECTION_LABELS[state.direction]}`);
         });
         $("modeLiveBtn").addEventListener("click", () => setMode("live"));
         $("modeTurnBtn").addEventListener("click", () => {
@@ -1385,6 +1419,7 @@
         $("settingsBtn").addEventListener("click", () => {
           $("apiKeyInput").value = state.apiKey;
           $("modelSelect").value = state.model;
+          $("pacingSelect").value = String(state.pacingMs);
           $("testApiOut").classList.add("hidden");
           $("settingsModal").classList.remove("hidden");
         });
@@ -1392,14 +1427,16 @@
         $("saveSettingsBtn").addEventListener("click", () => {
           state.apiKey = $("apiKeyInput").value.trim();
           state.model = $("modelSelect").value;
+          state.pacingMs = Number($("pacingSelect").value) || 9000;
           try {
             localStorage.setItem(STORAGE_KEYS.apiKey, state.apiKey);
             localStorage.setItem(STORAGE_KEYS.model, state.model);
+            localStorage.setItem(STORAGE_KEYS.pacing, String(state.pacingMs));
           } catch (_) {}
           updateModelUI();
           $("settingsModal").classList.add("hidden");
           hideError();
-          setStatus("ready", `Saved — using ${state.model}.`);
+          setStatus("ready", `Saved — ${state.model}, ${Math.round(state.pacingMs / 1000)}s pacing.`);
           toast("Settings saved");
         });
         $("testApiBtn").addEventListener("click", async () => {
