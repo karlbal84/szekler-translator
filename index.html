@@ -509,10 +509,10 @@
         <div class="logo">SZ</div>
         <div>
           <div class="flex flex-wrap items-center gap-1">
-            <h1 class="title">Szekler Live Translator</h1>
+            <h1 id="appTitle" class="title">Szekler Live Translator</h1>
             <span id="modelBadge" class="badge badge-cloud">gemini-3.5-flash-lite</span>
           </div>
-          <div class="subtitle">Overlapping speech • Anti-hallucination [unclear] mode</div>
+          <div id="appSubtitle" class="subtitle">Overlapping speech • Anti-hallucination [unclear] mode</div>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-1">
@@ -521,7 +521,7 @@
           <button id="modeTurnBtn" type="button">Turn</button>
           <button id="modeLiveBtn" type="button" class="active-live">Live</button>
         </div>
-        <button id="glossaryBtn" type="button" class="btn" style="color:#fcd34d;">Glossary (<span id="glossaryCount">5</span>)</button>
+        <button id="glossaryBtn" type="button" class="btn" style="color:#fcd34d;"><span id="glossaryBtnLabel">Glossary</span> (<span id="glossaryCount">5</span>)</button>
         <button id="settingsBtn" type="button" class="btn btn-icon" title="Settings &amp; API Key">⚙</button>
         <button id="exportBtn" type="button" class="btn btn-icon" title="Export .txt">↓</button>
         <button id="clearBtn" type="button" class="btn btn-icon" title="Clear log">🗑</button>
@@ -578,12 +578,12 @@
     <section id="feed">
       <div id="emptyState" class="empty">
         <div style="font-size:32px;">🎙️</div>
-        <h2>Ready for Szeklerland Conversations</h2>
-        <p>
+        <h2 id="emptyTitle">Ready for Szeklerland Conversations</h2>
+        <p id="emptyDesc">
           Tap <strong>⚙</strong> to enter your Gemini API key and click <strong>Test API Key</strong>.
           Then tap <strong>Start Live Conversation</strong> (queued 9-second chunks with 250ms overlap),
           switch to <strong>Turn</strong> mode, paste text below, or tap <strong>Demo Turn</strong>.
-          Tap <strong>🔊 Read out</strong> on any translated card to hear it spoken aloud.
+          Tap <strong>🔊</strong> on any translated card to hear it spoken aloud.
         </p>
       </div>
     </section>
@@ -594,7 +594,7 @@
         <button id="sendBtn" type="button" class="btn btn-emerald" style="padding:0 16px;">Translate</button>
       </div>
       <div class="dock-foot">
-        <span>Strict honesty rule: unclear/unverified words are marked <strong style="color:#fda4af;">[unclear]</strong>.</span>
+        <span id="honestyNote">Strict honesty rule: unclear/unverified words are marked <strong style="color:#fda4af;">[unclear]</strong>.</span>
         <span id="engineLabel">Model: gemini-3.5-flash-lite</span>
       </div>
     </section>
@@ -609,8 +609,8 @@
       </div>
       <label class="sub flex items-center justify-between gap-2" style="cursor:pointer;">
         <div>
-          <strong style="font-size:13px;">Regional Starter Pack</strong>
-          <div style="font-size:11px;color:var(--muted);">pityóka (potato), kukuric (corn), vót (was), lész (will be)</div>
+          <strong id="regionalPackTitle" style="font-size:13px;">Regional Starter Pack</strong>
+          <div id="regionalPackDesc" style="font-size:11px;color:var(--muted);">pityóka (potato), kukuric (corn), vót (was), lész (will be)</div>
         </div>
         <input id="regionalToggle" type="checkbox" checked style="width:18px;height:18px;accent-color:var(--emerald);" />
       </label>
@@ -632,12 +632,12 @@
       </div>
       <div class="flex-col gap-3" style="font-size:13px;">
         <div>
-          <label for="apiKeyInput" style="display:block;font-weight:700;margin-bottom:5px;">Gemini API Key</label>
+          <label id="apiKeyLabel" for="apiKeyInput" style="display:block;font-weight:700;margin-bottom:5px;">Gemini API Key</label>
           <input id="apiKeyInput" type="password" placeholder="AIza..." class="w-full" />
-          <div style="font-size:11px;color:var(--muted);margin-top:4px;">Stored locally in your browser via <code>localStorage</code>.</div>
+          <div id="apiKeyHint" style="font-size:11px;color:var(--muted);margin-top:4px;">Stored locally in your browser via <code>localStorage</code>.</div>
         </div>
         <div>
-          <label for="modelSelect" style="display:block;font-weight:700;margin-bottom:5px;">Model</label>
+          <label id="modelLabel" for="modelSelect" style="display:block;font-weight:700;margin-bottom:5px;">Model</label>
           <select id="modelSelect" class="w-full">
             <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Default)</option>
             <option value="gemini-3.8-flash">gemini-3.8-flash</option>
@@ -647,15 +647,15 @@
           </select>
         </div>
         <div>
-          <label for="primaryLangSelect" style="display:block;font-weight:700;margin-bottom:5px;">Primary Language</label>
+          <label id="primaryLangLabel" for="primaryLangSelect" style="display:block;font-weight:700;margin-bottom:5px;">Interface / Primary Language</label>
           <select id="primaryLangSelect" class="w-full">
-            <option value="szekler">Szekler (HU)</option>
+            <option value="szekler">Magyar / Székely (HU)</option>
             <option value="english">English (EN)</option>
           </select>
-          <div style="font-size:11px;color:var(--muted);margin-top:4px;">Sets your default direction pill and biases speech recognition toward Szekler/Hungarian or English.</div>
+          <div id="primaryLangHint" style="font-size:11px;color:var(--muted);margin-top:4px;">Translates all buttons, labels, and menus immediately and sets the default translation direction.</div>
         </div>
         <div>
-          <label for="pacingSelect" style="display:block;font-weight:700;margin-bottom:5px;">Live Chunk Pacing</label>
+          <label id="pacingLabel" for="pacingSelect" style="display:block;font-weight:700;margin-bottom:5px;">Live Chunk Pacing</label>
           <select id="pacingSelect" class="w-full">
             <option value="10000">Relaxed (10s chunks)</option>
             <option value="9000" selected>Normal (9s chunks — best for reading)</option>
@@ -663,7 +663,7 @@
           </select>
         </div>
         <div>
-          <label for="textSizeSelect" style="display:block;font-weight:700;margin-bottom:5px;">Text Size</label>
+          <label id="textSizeLabel" for="textSizeSelect" style="display:block;font-weight:700;margin-bottom:5px;">Text Size</label>
           <select id="textSizeSelect" class="w-full">
             <option value="small">Small</option>
             <option value="normal" selected>Normal (Default)</option>
@@ -710,11 +710,189 @@
         starter: "szekler_starter_v2",
         apiKey: "szekler_apikey_v2",
         model: "szekler_model_v2",
+        uiLang: "szekler_uilang_v1",
         primaryLang: "szekler_primarylang_v2",
         pacing: "szekler_pacing_v2",
         autoRead: "szekler_autoread_v2",
         textSize: "szekler_textsize_v2"
       };
+
+      const UI_STRINGS = {
+        en: {
+          pageTitle: "Szekler Live Translator",
+          appTitle: "Szekler Live Translator",
+          appSubtitle: "Overlapping speech • Anti-hallucination [unclear] mode",
+          modeTurn: "Turn",
+          modeLive: "Live",
+          glossaryBtn: "Glossary",
+          settingsTooltip: "Settings & API Key",
+          exportTooltip: "Export .txt",
+          clearTooltip: "Clear log",
+          startLive: "Start Live Conversation",
+          stopLive: "Stop Live Conversation",
+          startTurn: "Tap to Record Turn",
+          stopTurn: "Stop Recording Turn",
+          statusReadyLive: "Ready — Live Conversation mode active.",
+          statusReadyTurn: "Ready — Turn-by-Turn mode active.",
+          statusLiveStopped: "Live stopped.",
+          statusCleared: "Cleared.",
+          statusProcessingTurn: "Processing turn...",
+          statusRecordingTurn: "Recording turn...",
+          statusTranslating: (model, qInfo) => `Translating with ${model}${qInfo}...`,
+          statusListening: (sec) => `Listening (${sec}s queued chunks)...`,
+          statusSaved: (model, langName, sec) => `Saved — ${model}, ${langName}, ${sec}s pacing.`,
+          queuedSuffix: (n) => ` (${n} queued)`,
+          demoBtn: "Demo Turn",
+          tableFacing: (on) => `Table-Facing: ${on ? "On" : "Off"}`,
+          autoRead: (on) => `Auto-Read: ${on ? "On" : "Off"}`,
+          vadTooltip: "Live microphone level",
+          copyBtn: "Copy",
+          dismissBtn: "Dismiss",
+          emptyTitle: "Ready for Szeklerland Conversations",
+          emptyDesc: 'Tap <strong>⚙</strong> to enter your Gemini API key and click <strong>Test API Key</strong>. Then tap <strong>Start Live Conversation</strong> (queued 9-second chunks with 250ms overlap), switch to <strong>Turn</strong> mode, paste text below, or tap <strong>Demo Turn</strong>. Tap <strong>🔊</strong> on any translated card to hear it spoken aloud.',
+          manualPlaceholder: "Paste or type Hungarian / English (e.g., 'A miénk is a Kori, hát az még rövidebb...')",
+          translateBtn: "Translate",
+          honestyNote: 'Strict honesty rule: unclear/unverified words are marked <strong style="color:#fda4af;">[unclear]</strong>.',
+          modelPrefix: "Model",
+          glossaryTitle: "Szeklerland Glossary",
+          regionalPackTitle: "Regional Starter Pack",
+          regionalPackDesc: "pityóka (potato), kukuric (corn), vót (was), lész (will be)",
+          gTermPlaceholder: "Term (e.g. Kori)",
+          gMeaningPlaceholder: "Meaning (e.g. Toyota Corolla)",
+          addBtn: "Add",
+          removeTermTooltip: "Remove term",
+          settingsTitle: "Gemini API Settings",
+          apiKeyLabel: "Gemini API Key",
+          apiKeyHint: "Stored locally in your browser via <code>localStorage</code>.",
+          modelLabel: "Model",
+          primaryLangLabel: "Interface / Primary Language",
+          primaryLangHint: "Translates all buttons, labels, and menus immediately and sets the default translation direction.",
+          pacingLabel: "Live Chunk Pacing",
+          pacing10: "Relaxed (10s chunks)",
+          pacing9: "Normal (9s chunks — best for reading)",
+          pacing6: "Fast (6s chunks)",
+          textSizeLabel: "Text Size",
+          sizeSmall: "Small",
+          sizeNormal: "Normal (Default)",
+          sizeLarge: "Large",
+          sizeXLarge: "Extra Large",
+          testApiBtn: "Test API Key",
+          saveBtn: "Save",
+          clarifyBtn: "Clarify",
+          clarifiedPill: "Clarified",
+          readAloudAria: "Read aloud",
+          stopReadAria: "Stop reading",
+          clarRawPlaceholder: 'e.g. "Kori = our Toyota Corolla"',
+          clarTermPlaceholder: "Term (Kori)",
+          clarMeaningPlaceholder: "Meaning (our Toyota Corolla)",
+          clarSaveLabel: "Save to Glossary for future translations",
+          cancelBtn: "Cancel",
+          applyRetranslateBtn: "Apply & Re-translate",
+          toastCopied: "Copied to clipboard",
+          toastCopyFail: "Copy unavailable in this browser",
+          toastNothingExport: "Nothing to export.",
+          toastSavedGlossary: "Saved to Glossary",
+          toastSettingsSaved: "Settings saved",
+          toastDemoAdded: "Demo turn added — tap 🔊 or Clarify!",
+          toastDirection: (lbl) => `Direction: ${lbl}`,
+          toastAutoRead: (on) => `Auto-Read ${on ? "enabled" : "off (tap 🔊 on any card)"}`,
+          toastNoSpeech: "Read aloud is not supported in this browser.",
+          toastNothingRead: "Nothing to read out.",
+          toastSpeechErr: "Could not start speech output.",
+          langDisplayName: "English (EN)",
+          closeGlossaryAria: "Close Glossary",
+          closeSettingsAria: "Close Settings"
+        },
+        hu: {
+          pageTitle: "Székely Élő Fordító",
+          appTitle: "Székely Élő Fordító",
+          appSubtitle: "Átfedő beszéd • Őszinte [nem érthető] jelölés",
+          modeTurn: "Körönként",
+          modeLive: "Élő",
+          glossaryBtn: "Szótár",
+          settingsTooltip: "Beállítások és API kulcs",
+          exportTooltip: "Exportálás (.txt)",
+          clearTooltip: "Napló törlése",
+          startLive: "Élő beszélgetés indítása",
+          stopLive: "Élő beszélgetés leállítása",
+          startTurn: "Érintsd meg a felvételhez",
+          stopTurn: "Felvétel leállítása",
+          statusReadyLive: "Kész — Élő beszélgetés mód aktív.",
+          statusReadyTurn: "Kész — Körönkénti mód aktív.",
+          statusLiveStopped: "Élő mód leállítva.",
+          statusCleared: "Törölve.",
+          statusProcessingTurn: "Kör feldolgozása...",
+          statusRecordingTurn: "Felvétel folyamatban...",
+          statusTranslating: (model, qInfo) => `Fordítás (${model})${qInfo}...`,
+          statusListening: (sec) => `Hallgatás (${sec} mp-es sorolt részek)...`,
+          statusSaved: (model, langName, sec) => `Mentve — ${model}, ${langName}, ${sec} mp ütem.`,
+          queuedSuffix: (n) => ` (${n} sorban)`,
+          demoBtn: "Próba mondat",
+          tableFacing: (on) => `Asztali nézet: ${on ? "Be" : "Ki"}`,
+          autoRead: (on) => `Automatikus felolvasás: ${on ? "Be" : "Ki"}`,
+          vadTooltip: "Mikrofon jelszint",
+          copyBtn: "Másolás",
+          dismissBtn: "Bezárás",
+          emptyTitle: "Kész a székelyföldi beszélgetésekre",
+          emptyDesc: 'Érintsd meg a <strong>⚙</strong> ikont a Gemini API kulcs megadásához és az <strong>API kulcs tesztelése</strong> gombhoz. Ezután indítsd el az <strong>Élő beszélgetés indítása</strong> gombbal (9 mp-es sorolt részek, 250 ms átfedéssel), válts <strong>Körönként</strong> módra, írj be szöveget alul, vagy próbáld ki a <strong>Próba mondat</strong> gombot. Nyomd meg a <strong>🔊</strong> gombot bármelyik kártyán a felolvasáshoz.',
+          manualPlaceholder: "Illessz be vagy írj magyar / angol szöveget (pl. 'A miénk is a Kori, hát az még rövidebb...')",
+          translateBtn: "Fordítás",
+          honestyNote: 'Őszinte szabály: a nem érthető szavakat így jelöljük: <strong style="color:#fda4af;">[unclear]</strong>.',
+          modelPrefix: "Modell",
+          glossaryTitle: "Székelyföldi Szótár",
+          regionalPackTitle: "Helyi alapcsomag",
+          regionalPackDesc: "pityóka (burgonya), kukuric (kukorica), vót (volt), lész (lesz)",
+          gTermPlaceholder: "Kifejezés (pl. Kori)",
+          gMeaningPlaceholder: "Jelentés (pl. a mi Toyota Corollánk)",
+          addBtn: "Hozzáadás",
+          removeTermTooltip: "Kifejezés törlése",
+          settingsTitle: "Gemini API Beállítások",
+          apiKeyLabel: "Gemini API kulcs",
+          apiKeyHint: "Csak a telefonodon, helyileg tárolva (<code>localStorage</code>).",
+          modelLabel: "Modell",
+          primaryLangLabel: "Kezelőfelület / Elsődleges nyelv",
+          primaryLangHint: "Azonnal lefordítja az összes gombot és menüt, és beállítja az alapértelmezett fordítási irányt.",
+          pacingLabel: "Élő részletek ütemezése",
+          pacing10: "Nyugodt (10 mp-es részek)",
+          pacing9: "Normál (9 mp — legjobb olvasáshoz)",
+          pacing6: "Gyors (6 mp-es részek)",
+          textSizeLabel: "Szövegméret",
+          sizeSmall: "Kicsi",
+          sizeNormal: "Normál (Alapértelmezett)",
+          sizeLarge: "Nagy",
+          sizeXLarge: "Extra nagy",
+          testApiBtn: "API kulcs tesztelése",
+          saveBtn: "Mentés",
+          clarifyBtn: "Pontosítás",
+          clarifiedPill: "Pontosítva",
+          readAloudAria: "Felolvasás",
+          stopReadAria: "Felolvasás leállítása",
+          clarRawPlaceholder: 'pl. "Kori = a mi Toyota Corollánk"',
+          clarTermPlaceholder: "Kifejezés (Kori)",
+          clarMeaningPlaceholder: "Jelentés (a mi Toyota Corollánk)",
+          clarSaveLabel: "Mentés a Szótárba a későbbi fordításokhoz",
+          cancelBtn: "Mégse",
+          applyRetranslateBtn: "Alkalmaz és újrafordít",
+          toastCopied: "Vágólapra másolva",
+          toastCopyFail: "A másolás nem érhető el",
+          toastNothingExport: "Nincs mit exportálni.",
+          toastSavedGlossary: "Mentve a Szótárba",
+          toastSettingsSaved: "Beállítások elmentve",
+          toastDemoAdded: "Próba mondat hozzáadva — nyomd meg a 🔊 vagy a Pontosítás gombot!",
+          toastDirection: (lbl) => `Irány: ${lbl}`,
+          toastAutoRead: (on) => `Automatikus felolvasás ${on ? "bekapcsolva" : "kikapcsolva"}`,
+          toastNoSpeech: "A felolvasás nem támogatott ebben a böngészőben.",
+          toastNothingRead: "Nincs felolvasható szöveg.",
+          toastSpeechErr: "Nem sikerült elindítani a felolvasást.",
+          langDisplayName: "Magyar / Székely (HU)",
+          closeGlossaryAria: "Szótár bezárása",
+          closeSettingsAria: "Beállítások bezárása"
+        }
+      };
+
+      function ui() {
+        return UI_STRINGS[state.uiLang === "hu" ? "hu" : "en"];
+      }
 
       const TEXT_SIZES = {
         small: { main: "13px", note: "11px" },
@@ -733,6 +911,7 @@
       const state = {
         mode: "live",
         direction: "AUTO",
+        uiLang: "en",
         primaryLang: "szekler",
         model: "gemini-3.5-flash-lite",
         pacingMs: 9000,
@@ -817,9 +996,9 @@
           ta.select();
           document.execCommand("copy");
           document.body.removeChild(ta);
-          toast("Copied to clipboard");
+          toast(ui().toastCopied);
         } catch (_) {
-          toast("Copy unavailable in this browser");
+          toast(ui().toastCopyFail);
         }
       }
 
@@ -871,11 +1050,12 @@
       // Text-to-Speech helpers
       function resetSpeakButton(btn) {
         if (!btn) return;
+        const s = ui();
         btn.textContent = "🔊";
         btn.classList.remove("speaking");
         btn.setAttribute("aria-pressed", "false");
-        btn.setAttribute("aria-label", "Read aloud");
-        btn.setAttribute("title", "Read aloud");
+        btn.setAttribute("aria-label", s.readAloudAria);
+        btn.setAttribute("title", s.readAloudAria);
       }
 
       function stopSpeech() {
@@ -920,13 +1100,14 @@
       }
 
       function speakTurnText(key, text, entryDirection, btn) {
+        const s = ui();
         if (!("speechSynthesis" in window)) {
-          toast("Read aloud is not supported in this browser.");
+          toast(s.toastNoSpeech);
           return;
         }
         const cleaned = String(text || "").replace(/\[unclear\]/gi, "unclear").trim();
         if (!cleaned) {
-          toast("Nothing to read out.");
+          toast(s.toastNothingRead);
           return;
         }
 
@@ -952,8 +1133,8 @@
             btn.textContent = "■";
             btn.classList.add("speaking");
             btn.setAttribute("aria-pressed", "true");
-            btn.setAttribute("aria-label", "Stop reading");
-            btn.setAttribute("title", "Stop reading");
+            btn.setAttribute("aria-label", s.stopReadAria);
+            btn.setAttribute("title", s.stopReadAria);
           }
 
           u.onend = () => {
@@ -966,7 +1147,7 @@
           window.speechSynthesis.speak(u);
         } catch (err) {
           stopSpeech();
-          toast("Could not start speech output.");
+          toast(s.toastSpeechErr);
         }
       }
 
@@ -1015,7 +1196,7 @@
           const del = document.createElement("button");
           del.type = "button";
           del.textContent = "×";
-          del.title = "Remove term";
+          del.title = ui().removeTermTooltip;
           del.style.cssText = "background:transparent;color:#fb7185;font-size:20px;font-weight:700;padding:0 4px;";
           del.addEventListener("click", () => {
             state.glossary.splice(idx, 1);
@@ -1026,6 +1207,91 @@
           li.appendChild(del);
           ul.appendChild(li);
         });
+      }
+
+      function updateModelUI() {
+        const badge = $("modelBadge");
+        const label = $("engineLabel");
+        if (badge) badge.textContent = state.model;
+        if (label) label.textContent = `${ui().modelPrefix}: ${state.model}`;
+      }
+
+      function updateAutoReadUI() {
+        const btn = $("autoReadBtn");
+        if (!btn) return;
+        btn.textContent = ui().autoRead(state.autoRead);
+        btn.classList.toggle("active", state.autoRead);
+      }
+
+      function applyUiLanguage(langCode) {
+        state.uiLang = langCode === "hu" ? "hu" : "en";
+        document.documentElement.lang = state.uiLang;
+        const s = ui();
+        document.title = s.pageTitle;
+
+        if ($("appTitle")) $("appTitle").textContent = s.appTitle;
+        if ($("appSubtitle")) $("appSubtitle").textContent = s.appSubtitle;
+        if ($("modeTurnBtn")) $("modeTurnBtn").textContent = s.modeTurn;
+        if ($("modeLiveBtn")) $("modeLiveBtn").textContent = s.modeLive;
+        if ($("glossaryBtnLabel")) $("glossaryBtnLabel").textContent = s.glossaryBtn;
+        if ($("settingsBtn")) $("settingsBtn").title = s.settingsTooltip;
+        if ($("exportBtn")) $("exportBtn").title = s.exportTooltip;
+        if ($("clearBtn")) $("clearBtn").title = s.clearTooltip;
+
+        if ($("liveLabel")) $("liveLabel").textContent = state.liveRunning ? s.stopLive : s.startLive;
+        if ($("recordLabel")) $("recordLabel").textContent = state.recording ? s.stopTurn : s.startTurn;
+
+        if ($("demoBtn")) $("demoBtn").textContent = s.demoBtn;
+        if ($("tableBtn")) $("tableBtn").textContent = s.tableFacing(state.tableFacing);
+        updateAutoReadUI();
+        if ($("copyErrorBtn")) $("copyErrorBtn").textContent = s.copyBtn;
+        if ($("dismissErrorBtn")) $("dismissErrorBtn").title = s.dismissBtn;
+
+        if ($("emptyTitle")) $("emptyTitle").textContent = s.emptyTitle;
+        if ($("emptyDesc")) $("emptyDesc").innerHTML = s.emptyDesc;
+        if ($("manualInput")) $("manualInput").placeholder = s.manualPlaceholder;
+        if ($("sendBtn")) $("sendBtn").textContent = s.translateBtn;
+        if ($("honestyNote")) $("honestyNote").innerHTML = s.honestyNote;
+        updateModelUI();
+
+        if ($("glossaryTitle")) $("glossaryTitle").textContent = s.glossaryTitle;
+        if ($("closeGlossaryBtn")) $("closeGlossaryBtn").setAttribute("aria-label", s.closeGlossaryAria);
+        if ($("regionalPackTitle")) $("regionalPackTitle").textContent = s.regionalPackTitle;
+        if ($("regionalPackDesc")) $("regionalPackDesc").textContent = s.regionalPackDesc;
+        if ($("gTerm")) $("gTerm").placeholder = s.gTermPlaceholder;
+        if ($("gMeaning")) $("gMeaning").placeholder = s.gMeaningPlaceholder;
+        if ($("addGlossaryBtn")) $("addGlossaryBtn").textContent = s.addBtn;
+
+        if ($("settingsTitle")) $("settingsTitle").textContent = s.settingsTitle;
+        if ($("closeSettingsBtn")) $("closeSettingsBtn").setAttribute("aria-label", s.closeSettingsAria);
+        if ($("apiKeyLabel")) $("apiKeyLabel").textContent = s.apiKeyLabel;
+        if ($("apiKeyHint")) $("apiKeyHint").innerHTML = s.apiKeyHint;
+        if ($("modelLabel")) $("modelLabel").textContent = s.modelLabel;
+        if ($("primaryLangLabel")) $("primaryLangLabel").textContent = s.primaryLangLabel;
+        if ($("primaryLangHint")) $("primaryLangHint").textContent = s.primaryLangHint;
+        if ($("pacingLabel")) $("pacingLabel").textContent = s.pacingLabel;
+        const pacingSel = $("pacingSelect");
+        if (pacingSel && pacingSel.options.length >= 3) {
+          pacingSel.options[0].textContent = s.pacing10;
+          pacingSel.options[1].textContent = s.pacing9;
+          pacingSel.options[2].textContent = s.pacing6;
+        }
+        if ($("textSizeLabel")) $("textSizeLabel").textContent = s.textSizeLabel;
+        const sizeSel = $("textSizeSelect");
+        if (sizeSel && sizeSel.options.length >= 4) {
+          sizeSel.options[0].textContent = s.sizeSmall;
+          sizeSel.options[1].textContent = s.sizeNormal;
+          sizeSel.options[2].textContent = s.sizeLarge;
+          sizeSel.options[3].textContent = s.sizeXLarge;
+        }
+        if ($("testApiBtn")) $("testApiBtn").textContent = s.testApiBtn;
+        if ($("saveSettingsBtn")) $("saveSettingsBtn").textContent = s.saveBtn;
+
+        if (!state.liveRunning && !state.recording && !state.busy) {
+          setStatus("ready", state.mode === "live" ? s.statusReadyLive : s.statusReadyTurn);
+        }
+        renderGlossary();
+        rerender();
       }
 
       function updateModelUI() {
@@ -1063,7 +1329,7 @@
         if (liveBtn) liveBtn.classList.toggle("hidden", !live);
         if (recordBtn) recordBtn.classList.toggle("hidden", live);
         if (!state.liveRunning && !state.recording) {
-          setStatus("ready", live ? "Ready — Live Conversation mode active." : "Ready — Turn-by-Turn mode active.");
+          setStatus("ready", live ? ui().statusReadyLive : ui().statusReadyTurn);
         }
       }
 
@@ -1071,6 +1337,7 @@
       function renderEntry(entry, entryIdx) {
         const feed = $("feed");
         const empty = $("emptyState");
+        const s = ui();
         if (!feed) return;
         if (empty) empty.classList.add("hidden");
 
@@ -1100,7 +1367,7 @@
           // Original column
           const orig = document.createElement("div");
           orig.className = "box" + (state.tableFacing ? " flip" : "");
-          orig.innerHTML = `<div class="box-head"><span class="speaker"></span><button type="button" class="copy-mini">Copy</button></div><p class="turn-text"></p>`;
+          orig.innerHTML = `<div class="box-head"><span class="speaker"></span><button type="button" class="copy-mini">${s.copyBtn}</button></div><p class="turn-text"></p>`;
           orig.querySelector(".speaker").textContent = turn.speaker || "Speaker A";
           orig.querySelector(".turn-text").textContent = turn.original || "[unclear]";
           orig.querySelector(".copy-mini").addEventListener("click", () => copyText(turn.original || ""));
@@ -1117,16 +1384,16 @@
             <div class="box-head">
               <div class="flex flex-wrap items-center gap-1">
                 <span class="conf conf-${conf}">${conf}</span>
-                ${turn.clarification ? `<span class="clarified-pill">Clarified</span>` : ""}
+                ${turn.clarification ? `<span class="clarified-pill">${s.clarifiedPill}</span>` : ""}
               </div>
               <div class="flex flex-wrap items-center gap-1">
-                <button type="button" class="clarify-btn ${needsAlert ? "alert" : ""}">Clarify</button>
-                <button type="button" class="copy-mini">Copy</button>
+                <button type="button" class="clarify-btn ${needsAlert ? "alert" : ""}">${s.clarifyBtn}</button>
+                <button type="button" class="copy-mini">${s.copyBtn}</button>
               </div>
             </div>
             <div class="trans-body">
               <p class="turn-text" style="font-weight:600;"></p>
-              <button type="button" class="speak-btn" aria-pressed="false" aria-label="Read aloud" title="Read aloud">🔊</button>
+              <button type="button" class="speak-btn" aria-pressed="false" aria-label="${s.readAloudAria}" title="${s.readAloudAria}">🔊</button>
             </div>
             ${turn.note ? `<p class="note"></p>` : ""}
             ${turn.clarification ? `<p class="clar-note"></p>` : ""}
@@ -1141,8 +1408,8 @@
             speakBtn.textContent = "■";
             speakBtn.classList.add("speaking");
             speakBtn.setAttribute("aria-pressed", "true");
-            speakBtn.setAttribute("aria-label", "Stop reading");
-            speakBtn.setAttribute("title", "Stop reading");
+            speakBtn.setAttribute("aria-label", s.stopReadAria);
+            speakBtn.setAttribute("title", s.stopReadAria);
             activeSpeakBtn = speakBtn;
           }
           speakBtn.addEventListener("click", () => {
@@ -1153,18 +1420,18 @@
           const panel = document.createElement("div");
           panel.className = "clar-panel hidden";
           panel.innerHTML = `
-            <input type="text" class="c-raw" placeholder='e.g. "Kori = our Toyota Corolla"' />
+            <input type="text" class="c-raw" placeholder='${s.clarRawPlaceholder}' />
             <div class="flex flex-wrap gap-1">
-              <input type="text" class="c-term flex-1" placeholder="Term (Kori)" />
-              <input type="text" class="c-meaning flex-1" placeholder="Meaning (our Toyota Corolla)" />
+              <input type="text" class="c-term flex-1" placeholder="${s.clarTermPlaceholder}" />
+              <input type="text" class="c-meaning flex-1" placeholder="${s.clarMeaningPlaceholder}" />
             </div>
             <label class="flex items-center gap-2" style="font-size:12px;color:#cbd5e1;cursor:pointer;">
               <input type="checkbox" class="c-save" checked style="width:16px;height:16px;accent-color:var(--sky);" />
-              <span>Save to Glossary for future translations</span>
+              <span>${s.clarSaveLabel}</span>
             </label>
             <div class="flex justify-end gap-2">
-              <button type="button" class="btn c-cancel" style="padding:5px 10px;min-height:32px;">Cancel</button>
-              <button type="button" class="btn btn-emerald c-apply" style="padding:5px 10px;min-height:32px;">Apply &amp; Re-translate</button>
+              <button type="button" class="btn c-cancel" style="padding:5px 10px;min-height:32px;">${s.cancelBtn}</button>
+              <button type="button" class="btn btn-emerald c-apply" style="padding:5px 10px;min-height:32px;">${s.applyRetranslateBtn}</button>
             </div>
           `;
           const cRaw = panel.querySelector(".c-raw");
@@ -1278,7 +1545,7 @@
         };
         state.history.unshift(entry);
         rerender();
-        toast("Demo turn added — tap Read out or Clarify!");
+        toast(ui().toastDemoAdded);
         if (state.autoRead) {
           speakTurnText("0:0", entry.turns[0].translation, entry.direction, document.querySelector(".card .speak-btn"));
         }
@@ -1323,8 +1590,8 @@
 
         state.busy = true;
         hideError();
-        const queueInfo = audioQueue.length ? ` (${audioQueue.length} queued)` : "";
-        setStatus("proc", `Translating with ${state.model}${queueInfo}...`);
+        const queueInfo = audioQueue.length ? ui().queuedSuffix(audioQueue.length) : "";
+        setStatus("proc", ui().statusTranslating(state.model, queueInfo));
 
         const parts = audioBase64
           ? [
@@ -1400,7 +1667,7 @@
           const pacingSec = Math.round(state.pacingMs / 1000);
           setStatus(
             "ready",
-            state.liveRunning ? `Listening (${pacingSec}s queued chunks)...` : `Ready (${state.model}).`,
+            state.liveRunning ? ui().statusListening(pacingSec) : `Ready (${state.model}).`,
             Boolean(parsed.overlapDetected)
           );
         } catch (err) {
@@ -1531,9 +1798,9 @@
         stopVad();
         const label = $("liveLabel");
         const btn = $("liveBtn");
-        if (label) label.textContent = "Start Live Conversation";
+        if (label) label.textContent = ui().startLive;
         if (btn) btn.className = "primary btn-emerald flex-1";
-        setStatus("ready", "Live stopped.");
+        setStatus("ready", ui().statusLiveStopped);
       }
 
       async function startLive() {
@@ -1553,10 +1820,10 @@
           startVad(liveStream);
           const label = $("liveLabel");
           const btn = $("liveBtn");
-          if (label) label.textContent = "Stop Live Conversation";
+          if (label) label.textContent = ui().stopLive;
           if (btn) btn.className = "primary btn-rose flex-1";
           const pacingSec = Math.round(state.pacingMs / 1000);
-          setStatus("rec", `Listening (${pacingSec}s queued chunks)...`);
+          setStatus("rec", ui().statusListening(pacingSec));
 
           const cycle = () => {
             if (!state.liveRunning || !liveStream) return;
@@ -1611,7 +1878,7 @@
         stopVad();
         const label = $("recordLabel");
         const btn = $("recordBtn");
-        if (label) label.textContent = "Tap to Record Turn";
+        if (label) label.textContent = ui().startTurn;
         if (btn) btn.className = "primary btn-amber flex-1";
       }
 
@@ -1651,10 +1918,13 @@
           if (k) state.apiKey = k;
           const m = localStorage.getItem(STORAGE_KEYS.model);
           if (m && MODEL_OPTIONS.includes(m)) state.model = m;
+          const ul = localStorage.getItem(STORAGE_KEYS.uiLang);
+          if (ul === "hu" || ul === "en") state.uiLang = ul;
           const pl = localStorage.getItem(STORAGE_KEYS.primaryLang);
           if (pl === "szekler" || pl === "english") {
             state.primaryLang = pl;
             state.direction = pl === "english" ? "EN-HU" : "HU-EN";
+            if (!ul) state.uiLang = pl === "szekler" ? "hu" : "en";
           }
           const p = Number(localStorage.getItem(STORAGE_KEYS.pacing));
           if ([10000, 9000, 6000].includes(p)) state.pacingMs = p;
@@ -1664,11 +1934,9 @@
           if (ts && Object.prototype.hasOwnProperty.call(TEXT_SIZES, ts)) state.textSize = ts;
         } catch (_) {}
 
-        renderGlossary();
-        updateModelUI();
-        updateAutoReadUI();
         applyTextSize(state.textSize);
         setMode("live");
+        applyUiLanguage(state.uiLang);
         const dirBtn = $("directionBtn");
         if (dirBtn) dirBtn.textContent = DIRECTION_LABELS[state.direction] || "Auto HU⇄EN";
 
@@ -1684,7 +1952,7 @@
           const i = DIRECTIONS.indexOf(state.direction);
           state.direction = DIRECTIONS[(i + 1) % DIRECTIONS.length];
           dirBtn.textContent = DIRECTION_LABELS[state.direction];
-          toast(`Direction: ${DIRECTION_LABELS[state.direction]}`);
+          toast(ui().toastDirection(DIRECTION_LABELS[state.direction]));
         });
 
         $("modeLiveBtn")?.addEventListener("click", () => setMode("live"));
@@ -1702,7 +1970,7 @@
         $("recordBtn")?.addEventListener("click", async () => {
           if (state.recording) {
             stopTurnRecording();
-            setStatus("proc", "Processing turn...");
+            setStatus("proc", ui().statusProcessingTurn);
             return;
           }
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1733,9 +2001,9 @@
             state.recording = true;
             const label = $("recordLabel");
             const btn = $("recordBtn");
-            if (label) label.textContent = "Stop Recording Turn";
+            if (label) label.textContent = ui().stopTurn;
             if (btn) btn.className = "primary btn-rose flex-1";
-            setStatus("rec", "Recording turn...");
+            setStatus("rec", ui().statusRecordingTurn);
           } catch (err) {
             stopTurnRecording();
             handleMicError(err);
@@ -1765,7 +2033,7 @@
           state.tableFacing = !state.tableFacing;
           const btn = $("tableBtn");
           if (btn) {
-            btn.textContent = `Table-Facing: ${state.tableFacing ? "On" : "Off"}`;
+            btn.textContent = ui().tableFacing(state.tableFacing);
             btn.classList.toggle("active", state.tableFacing);
           }
           document.querySelectorAll(".turn-grid .box:first-child").forEach((el) => {
@@ -1777,14 +2045,14 @@
           try { localStorage.setItem(STORAGE_KEYS.autoRead, JSON.stringify(state.autoRead)); } catch (_) {}
           updateAutoReadUI();
           if (!state.autoRead) stopSpeech();
-          toast(`Auto-Read ${state.autoRead ? "enabled" : "off (tap Read out on any card)"}`);
+          toast(ui().toastAutoRead(state.autoRead));
         });
         $("copyErrorBtn")?.addEventListener("click", () => copyText($("errorDetail")?.textContent || ""));
         $("dismissErrorBtn")?.addEventListener("click", hideError);
 
         // Export & Clear
         $("exportBtn")?.addEventListener("click", () => {
-          if (!state.history.length) return toast("Nothing to export.");
+          if (!state.history.length) return toast(ui().toastNothingExport);
           const txt = state.history.slice().reverse().map((e) =>
             `[${e.timestamp}] (${e.direction} • ${e.model || state.model})\n` +
             e.turns.map((t) =>
@@ -1807,7 +2075,7 @@
           state.history = [];
           rerender();
           hideError();
-          setStatus("ready", "Cleared.");
+          setStatus("ready", ui().statusCleared);
         });
 
         // Glossary Modal
@@ -1828,8 +2096,87 @@
           if (saveGlossaryTerm(termEl.value, meaningEl.value)) {
             termEl.value = "";
             meaningEl.value = "";
-            toast("Saved to Glossary");
+            toast(ui().toastSavedGlossary);
           }
+        });
+
+        // Settings Modal
+        $("settingsBtn")?.addEventListener("click", () => {
+          const keyInput = $("apiKeyInput");
+          const modelSel = $("modelSelect");
+          const primaryLangSel = $("primaryLangSelect");
+          const pacingSel = $("pacingSelect");
+          const textSizeSel = $("textSizeSelect");
+          const out = $("testApiOut");
+          if (keyInput) keyInput.value = state.apiKey;
+          if (modelSel) modelSel.value = state.model;
+          if (primaryLangSel) primaryLangSel.value = state.primaryLang;
+          if (pacingSel) pacingSel.value = String(state.pacingMs);
+          if (textSizeSel) textSizeSel.value = state.textSize;
+          if (out) out.classList.add("hidden");
+          openModal("settingsModal");
+        });
+        $("primaryLangSelect")?.addEventListener("change", (e) => {
+          const val = e.target ? e.target.value : state.primaryLang;
+          if (val === "szekler" || val === "english") {
+            state.primaryLang = val;
+            state.uiLang = val === "szekler" ? "hu" : "en";
+            state.direction = val === "english" ? "EN-HU" : "HU-EN";
+            if (dirBtn) dirBtn.textContent = DIRECTION_LABELS[state.direction];
+            try {
+              localStorage.setItem(STORAGE_KEYS.primaryLang, state.primaryLang);
+              localStorage.setItem(STORAGE_KEYS.uiLang, state.uiLang);
+            } catch (_) {}
+            applyUiLanguage(state.uiLang);
+          }
+        });
+        $("textSizeSelect")?.addEventListener("change", (e) => {
+          const val = e.target ? e.target.value : "normal";
+          applyTextSize(val);
+          try { localStorage.setItem(STORAGE_KEYS.textSize, state.textSize); } catch (_) {}
+        });
+        $("closeSettingsBtn")?.addEventListener("click", () => closeModal("settingsModal"));
+        $("settingsModal")?.addEventListener("click", (e) => {
+          if (e.target === $("settingsModal")) closeModal("settingsModal");
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            closeModal("glossaryModal");
+            closeModal("settingsModal");
+          }
+        });
+
+        $("saveSettingsBtn")?.addEventListener("click", () => {
+          const keyInput = $("apiKeyInput");
+          const modelSel = $("modelSelect");
+          const primaryLangSel = $("primaryLangSelect");
+          const pacingSel = $("pacingSelect");
+          const textSizeSel = $("textSizeSelect");
+          state.apiKey = keyInput ? keyInput.value.trim() : state.apiKey;
+          state.model = modelSel ? modelSel.value : state.model;
+          const newPrimary = primaryLangSel ? primaryLangSel.value : state.primaryLang;
+          if (newPrimary === "szekler" || newPrimary === "english") {
+            state.primaryLang = newPrimary;
+            state.uiLang = newPrimary === "szekler" ? "hu" : "en";
+            state.direction = newPrimary === "english" ? "EN-HU" : "HU-EN";
+            if (dirBtn) dirBtn.textContent = DIRECTION_LABELS[state.direction];
+          }
+          state.pacingMs = pacingSel ? (Number(pacingSel.value) || 9000) : state.pacingMs;
+          if (textSizeSel) applyTextSize(textSizeSel.value);
+          try {
+            localStorage.setItem(STORAGE_KEYS.apiKey, state.apiKey);
+            localStorage.setItem(STORAGE_KEYS.model, state.model);
+            localStorage.setItem(STORAGE_KEYS.primaryLang, state.primaryLang);
+            localStorage.setItem(STORAGE_KEYS.uiLang, state.uiLang);
+            localStorage.setItem(STORAGE_KEYS.pacing, String(state.pacingMs));
+            localStorage.setItem(STORAGE_KEYS.textSize, state.textSize);
+          } catch (_) {}
+          applyUiLanguage(state.uiLang);
+          closeModal("settingsModal");
+          hideError();
+          setStatus("ready", ui().statusSaved(state.model, ui().langDisplayName, Math.round(state.pacingMs / 1000)));
+          toast(ui().toastSettingsSaved);
         });
 
         // Settings Modal
