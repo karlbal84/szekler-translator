@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Szeklerland Live Translator</title>
+  <title>Szekler Live Translator</title>
   <style>
     /* High-contrast dark theme & mobile-first tokens (zero external dependencies) */
     :root {
@@ -21,6 +21,8 @@
       --rose-dark: #e11d48;
       --sky: #38bdf8;
       --sky-dark: #0284c7;
+      --transcript-font-size: 15px;
+      --note-font-size: 12px;
     }
 
     * {
@@ -332,32 +334,47 @@
       background: rgba(56, 189, 248, 0.16);
       color: #7dd3fc;
       border: 1px solid rgba(56, 189, 248, 0.45);
-      border-radius: 7px;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 9px;
-      min-height: 28px;
+      border-radius: 14px;
+      width: 52px;
+      height: 52px;
+      min-width: 52px;
+      min-height: 52px;
+      font-size: 26px;
+      line-height: 1;
+      padding: 0;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      justify-content: center;
+      flex-shrink: 0;
     }
     .speak-btn.speaking {
       background: var(--rose-dark);
       color: #fff;
       border-color: #fb7185;
     }
-    .copy-mini {
-      background: var(--surface-2);
-      color: #cbd5e1;
-      border-radius: 7px;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 8px;
-      min-height: 28px;
+    .trans-body {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .turn-text { margin: 0; font-size: 15px; line-height: 1.45; word-wrap: break-word; }
-    .note { margin: 6px 0 0; font-size: 12px; color: #fcd34d; }
-    .clar-note { margin: 6px 0 0; font-size: 12px; color: #7dd3fc; }
+    .trans-body .turn-text {
+      flex: 1;
+      min-width: 0;
+    }
+    .turn-text { margin: 0; font-size: var(--transcript-font-size); line-height: 1.48; word-wrap: break-word; }
+    .note { margin: 6px 0 0; font-size: var(--note-font-size); color: #fcd34d; }
+    .clar-note { margin: 6px 0 0; font-size: var(--note-font-size); color: #7dd3fc; }
+    .text-preview {
+      margin-top: 6px;
+      background: var(--bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: var(--text);
+      font-size: var(--transcript-font-size);
+      line-height: 1.45;
+    }
     .clar-panel {
       margin-top: 8px;
       background: #0b1324;
@@ -492,7 +509,7 @@
         <div class="logo">SZ</div>
         <div>
           <div class="flex flex-wrap items-center gap-1">
-            <h1 class="title">Szeklerland Live Translator</h1>
+            <h1 class="title">Szekler Live Translator</h1>
             <span id="modelBadge" class="badge badge-cloud">gemini-3.5-flash-lite</span>
           </div>
           <div class="subtitle">Overlapping speech • Anti-hallucination [unclear] mode</div>
@@ -624,9 +641,18 @@
           <select id="modelSelect" class="w-full">
             <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Default)</option>
             <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
             <option value="gemini-3.6-flash">gemini-3.6-flash</option>
             <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
           </select>
+        </div>
+        <div>
+          <label for="primaryLangSelect" style="display:block;font-weight:700;margin-bottom:5px;">Primary Language</label>
+          <select id="primaryLangSelect" class="w-full">
+            <option value="szekler">Szekler (HU)</option>
+            <option value="english">English (EN)</option>
+          </select>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">Sets your default direction pill and biases speech recognition toward Szekler/Hungarian or English.</div>
         </div>
         <div>
           <label for="pacingSelect" style="display:block;font-weight:700;margin-bottom:5px;">Live Chunk Pacing</label>
@@ -635,6 +661,18 @@
             <option value="9000" selected>Normal (9s chunks — best for reading)</option>
             <option value="6000">Fast (6s chunks)</option>
           </select>
+        </div>
+        <div>
+          <label for="textSizeSelect" style="display:block;font-weight:700;margin-bottom:5px;">Text Size</label>
+          <select id="textSizeSelect" class="w-full">
+            <option value="small">Small</option>
+            <option value="normal" selected>Normal (Default)</option>
+            <option value="large">Large</option>
+            <option value="xlarge">Extra Large</option>
+          </select>
+          <div id="textSizePreview" class="text-preview">
+            A miénk is a Kori. → Ours is our Toyota Corolla.
+          </div>
         </div>
         <div class="flex gap-2">
           <button id="testApiBtn" type="button" class="btn flex-1" style="color:#fcd34d;">Test API Key</button>
@@ -662,6 +700,7 @@
       const MODEL_OPTIONS = [
         "gemini-3.5-flash-lite",
         "gemini-3.8-flash",
+        "gemini-4-hydrogen",
         "gemini-3.6-flash",
         "gemini-3-flash-preview"
       ];
@@ -671,8 +710,17 @@
         starter: "szekler_starter_v2",
         apiKey: "szekler_apikey_v2",
         model: "szekler_model_v2",
+        primaryLang: "szekler_primarylang_v2",
         pacing: "szekler_pacing_v2",
-        autoRead: "szekler_autoread_v2"
+        autoRead: "szekler_autoread_v2",
+        textSize: "szekler_textsize_v2"
+      };
+
+      const TEXT_SIZES = {
+        small: { main: "13px", note: "11px" },
+        normal: { main: "15px", note: "12px" },
+        large: { main: "18px", note: "14px" },
+        xlarge: { main: "22px", note: "16px" }
       };
 
       const DIRECTIONS = ["AUTO", "HU-EN", "EN-HU"];
@@ -685,8 +733,10 @@
       const state = {
         mode: "live",
         direction: "AUTO",
+        primaryLang: "szekler",
         model: "gemini-3.5-flash-lite",
         pacingMs: 9000,
+        textSize: "normal",
         apiKey: "",
         tableFacing: false,
         autoRead: false,
@@ -821,9 +871,11 @@
       // Text-to-Speech helpers
       function resetSpeakButton(btn) {
         if (!btn) return;
-        btn.textContent = "🔊 Read out";
+        btn.textContent = "🔊";
         btn.classList.remove("speaking");
         btn.setAttribute("aria-pressed", "false");
+        btn.setAttribute("aria-label", "Read aloud");
+        btn.setAttribute("title", "Read aloud");
       }
 
       function stopSpeech() {
@@ -897,9 +949,11 @@
           activeSpeakKey = key;
           activeSpeakBtn = btn || null;
           if (btn) {
-            btn.textContent = "■ Stop";
+            btn.textContent = "■";
             btn.classList.add("speaking");
             btn.setAttribute("aria-pressed", "true");
+            btn.setAttribute("aria-label", "Stop reading");
+            btn.setAttribute("title", "Stop reading");
           }
 
           u.onend = () => {
@@ -988,6 +1042,15 @@
         btn.classList.toggle("active", state.autoRead);
       }
 
+      function applyTextSize(sizeKey) {
+        const key = Object.prototype.hasOwnProperty.call(TEXT_SIZES, sizeKey) ? sizeKey : "normal";
+        state.textSize = key;
+        const spec = TEXT_SIZES[key];
+        document.documentElement.setAttribute("data-text-size", key);
+        document.documentElement.style.setProperty("--transcript-font-size", spec.main);
+        document.documentElement.style.setProperty("--note-font-size", spec.note);
+      }
+
       function setMode(mode) {
         state.mode = mode === "turn" ? "turn" : "live";
         const live = state.mode === "live";
@@ -1057,12 +1120,14 @@
                 ${turn.clarification ? `<span class="clarified-pill">Clarified</span>` : ""}
               </div>
               <div class="flex flex-wrap items-center gap-1">
-                <button type="button" class="speak-btn" aria-pressed="false">🔊 Read out</button>
                 <button type="button" class="clarify-btn ${needsAlert ? "alert" : ""}">Clarify</button>
                 <button type="button" class="copy-mini">Copy</button>
               </div>
             </div>
-            <p class="turn-text" style="font-weight:600;"></p>
+            <div class="trans-body">
+              <p class="turn-text" style="font-weight:600;"></p>
+              <button type="button" class="speak-btn" aria-pressed="false" aria-label="Read aloud" title="Read aloud">🔊</button>
+            </div>
             ${turn.note ? `<p class="note"></p>` : ""}
             ${turn.clarification ? `<p class="clar-note"></p>` : ""}
           `;
@@ -1073,9 +1138,11 @@
 
           const speakBtn = trans.querySelector(".speak-btn");
           if (activeSpeakKey === speakKey) {
-            speakBtn.textContent = "■ Stop";
+            speakBtn.textContent = "■";
             speakBtn.classList.add("speaking");
             speakBtn.setAttribute("aria-pressed", "true");
+            speakBtn.setAttribute("aria-label", "Stop reading");
+            speakBtn.setAttribute("title", "Stop reading");
             activeSpeakBtn = speakBtn;
           }
           speakBtn.addEventListener("click", () => {
@@ -1219,6 +1286,9 @@
 
       // Gemini REST API helpers
       function buildSystemPrompt() {
+        const primaryBias = state.primaryLang === "english"
+          ? "The user's primary language is English. Prioritize clear English phrasing when English is heard, and translate English into clear, natural, everyday/basic Hungarian."
+          : "The user's primary language is Szekler (Transylvanian Hungarian). Prioritize Szeklerland dialect recognition and phrasing when Hungarian is heard, and translate it into clear English.";
         const directionRule = state.direction === "AUTO"
           ? "Auto-detect the spoken/typed language per turn: if Hungarian (including Szeklerland dialect), translate to clear English; if English, translate to clear, natural, everyday/basic Hungarian that family members easily understand."
           : (state.direction === "HU-EN"
@@ -1228,6 +1298,7 @@
         return [
           "You are an honest, strict Szeklerland Hungarian (Székely) and English interpreter.",
           "CRITICAL RULES:",
+          `0. ${primaryBias}`,
           "1. Diarize overlapping speakers into distinct turns labeled 'Speaker A', 'Speaker B', etc.",
           "2. Preserve Szeklerland regional vocabulary and idioms accurately.",
           "3. NEVER invent, guess, or hallucinate unclear, garbled, or overlapping words. Mark them literally as [unclear].",
@@ -1580,15 +1651,23 @@
           if (k) state.apiKey = k;
           const m = localStorage.getItem(STORAGE_KEYS.model);
           if (m && MODEL_OPTIONS.includes(m)) state.model = m;
+          const pl = localStorage.getItem(STORAGE_KEYS.primaryLang);
+          if (pl === "szekler" || pl === "english") {
+            state.primaryLang = pl;
+            state.direction = pl === "english" ? "EN-HU" : "HU-EN";
+          }
           const p = Number(localStorage.getItem(STORAGE_KEYS.pacing));
           if ([10000, 9000, 6000].includes(p)) state.pacingMs = p;
           const ar = localStorage.getItem(STORAGE_KEYS.autoRead);
           if (ar !== null) state.autoRead = Boolean(JSON.parse(ar));
+          const ts = localStorage.getItem(STORAGE_KEYS.textSize);
+          if (ts && Object.prototype.hasOwnProperty.call(TEXT_SIZES, ts)) state.textSize = ts;
         } catch (_) {}
 
         renderGlossary();
         updateModelUI();
         updateAutoReadUI();
+        applyTextSize(state.textSize);
         setMode("live");
         const dirBtn = $("directionBtn");
         if (dirBtn) dirBtn.textContent = DIRECTION_LABELS[state.direction] || "Auto HU⇄EN";
@@ -1757,13 +1836,22 @@
         $("settingsBtn")?.addEventListener("click", () => {
           const keyInput = $("apiKeyInput");
           const modelSel = $("modelSelect");
+          const primaryLangSel = $("primaryLangSelect");
           const pacingSel = $("pacingSelect");
+          const textSizeSel = $("textSizeSelect");
           const out = $("testApiOut");
           if (keyInput) keyInput.value = state.apiKey;
           if (modelSel) modelSel.value = state.model;
+          if (primaryLangSel) primaryLangSel.value = state.primaryLang;
           if (pacingSel) pacingSel.value = String(state.pacingMs);
+          if (textSizeSel) textSizeSel.value = state.textSize;
           if (out) out.classList.add("hidden");
           openModal("settingsModal");
+        });
+        $("textSizeSelect")?.addEventListener("change", (e) => {
+          const val = e.target ? e.target.value : "normal";
+          applyTextSize(val);
+          try { localStorage.setItem(STORAGE_KEYS.textSize, state.textSize); } catch (_) {}
         });
         $("closeSettingsBtn")?.addEventListener("click", () => closeModal("settingsModal"));
         $("settingsModal")?.addEventListener("click", (e) => {
@@ -1780,19 +1868,30 @@
         $("saveSettingsBtn")?.addEventListener("click", () => {
           const keyInput = $("apiKeyInput");
           const modelSel = $("modelSelect");
+          const primaryLangSel = $("primaryLangSelect");
           const pacingSel = $("pacingSelect");
+          const textSizeSel = $("textSizeSelect");
           state.apiKey = keyInput ? keyInput.value.trim() : state.apiKey;
           state.model = modelSel ? modelSel.value : state.model;
+          const newPrimary = primaryLangSel ? primaryLangSel.value : state.primaryLang;
+          if (newPrimary === "szekler" || newPrimary === "english") {
+            state.primaryLang = newPrimary;
+            state.direction = newPrimary === "english" ? "EN-HU" : "HU-EN";
+            if (dirBtn) dirBtn.textContent = DIRECTION_LABELS[state.direction];
+          }
           state.pacingMs = pacingSel ? (Number(pacingSel.value) || 9000) : state.pacingMs;
+          if (textSizeSel) applyTextSize(textSizeSel.value);
           try {
             localStorage.setItem(STORAGE_KEYS.apiKey, state.apiKey);
             localStorage.setItem(STORAGE_KEYS.model, state.model);
+            localStorage.setItem(STORAGE_KEYS.primaryLang, state.primaryLang);
             localStorage.setItem(STORAGE_KEYS.pacing, String(state.pacingMs));
+            localStorage.setItem(STORAGE_KEYS.textSize, state.textSize);
           } catch (_) {}
           updateModelUI();
           closeModal("settingsModal");
           hideError();
-          setStatus("ready", `Saved — ${state.model}, ${Math.round(state.pacingMs / 1000)}s pacing.`);
+          setStatus("ready", `Saved — ${state.model}, ${state.primaryLang === "english" ? "English" : "Szekler"} primary, ${Math.round(state.pacingMs / 1000)}s pacing.`);
           toast("Settings saved");
         });
 
